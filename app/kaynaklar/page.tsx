@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { blokAdedi } from "@/lib/koltuk";
+import { bloklar, surum } from "@/lib/veri";
+
+export const metadata: Metadata = { title: "Kaynaklar ve notlar", alternates: { canonical: "/kaynaklar" } };
+
+const toplam = bloklar.reduce((t, b) => t + blokAdedi(b), 0);
+
+const bolumler: [string, string][] = [
+  ["Resmî site değildir", "Bu site Fenerbahçe Spor Kulübü'ne ait değildir ve kulüple bağlantısı yoktur. Bilet satmaz."],
+  ["Manzaralar yaklaşıktır", `Koltuk düzeni ${surum} sezonu için hazırlanan yaklaşık veriden üretilir. Sıra, koltuk ve yükseklikler stadyumda ölçülmedi; bilet alırken yalnızca bu görüntüye güvenme.`],
+  ["Yapı", "Tribünler, çatı, cephe, yedek kulübeleri ve diğer ayrıntılar bu proje için koddan üretildi; yerleri ve ölçüleri yaklaşıktır. Panolardaki yazılar bize aittir, gerçek sponsorları göstermez. Hazır bir model veya başka bir sitenin verisi kullanılmadı."],
+  ["Kapasite", `Modelde ${toplam.toLocaleString("tr-TR")} seçilebilir koltuk var. TFF kapasiteyi 47.430, kulübün sitesi 50.530 olarak veriyor; model düşük olan rakamı aşmaz.`],
+  ["Numaralandırma", "Blok harfleri 12numara.org ve Ticketfoni'nin planlarıyla karşılaştırıldı. Sıra 1 bizde hep sahaya en yakın sıradır; bazı biletlerde sıralar farklı numaralanır. Fenerium'un Protokol ve 1907 bölümleri doğrulanmadığı için seçilemez."],
+  ["Diğer kaynaklar", "Maraton Alt E bloğun 704 koltuğu beIN Sports'un 7 Temmuz 2026 tarihli haberine, Maraton Üst'ün renkleri Fotomaç'ın 21 Temmuz 2026 tarihli fotoğrafına dayanır."],
+  ["Gizlilik", "Site çerez kullanmaz, ziyaretini izlemez ve kişisel veri toplamaz. Seçtiğin koltuk yalnızca adres çubuğunda durur."],
+];
+
+export default function Kaynaklar() {
+  return (
+    <main className="mx-auto max-w-2xl px-6 py-14">
+      <Link href="/stadyum" className="font-semibold text-lacivert underline underline-offset-4">Stadyuma dön</Link>
+      <h1 className="mt-6 text-4xl font-extrabold tracking-tight">Kaynaklar ve notlar</h1>
+      <dl className="mt-10 space-y-8">
+        {bolumler.map(([baslik, metin]) => (
+          <div key={baslik}>
+            <dt className="text-lg font-bold">{baslik}</dt>
+            <dd className="mt-1 leading-relaxed text-soluk">{metin}</dd>
+          </div>
+        ))}
+      </dl>
+    </main>
+  );
+}

@@ -1,0 +1,196 @@
+/**
+ * Yaklaşık koltuk ve LED verisini üretir: npm run veri
+ * `dogrulandi: true` olan bloklar ve şeritler ile LED içerik listesi korunur, üzerine yazılmaz.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { ara, duzKenar, GIRIS, halka, KALE_UST_SIRA, KESIT, KOLTUK_ARALIGI, KOSE_ACIKLIGI, MERDIVEN, SAHA, TRIBUN, tribunHatti, uzaklik } from "../lib/halka.ts";
+import { LOCA } from "../lib/loca.ts";
+import { kuleYuzu } from "../lib/yapi.ts";
+import type { Blok, Kat, LedVerisi, Nokta, Pano, Sira, StadyumVerisi, Tribun } from "../lib/tipler.ts";
+
+const BLOKLAR = new URL("../data/bloklar.2026-27.json", import.meta.url);
+const LED = new URL("../data/led.json", import.meta.url);
+const oku = <T,>(yol: URL): T | null => (existsSync(yol) ? JSON.parse(readFileSync(yol, "utf8")) : null);
+const yuvarla = (p: Nokta) => p.map((n) => Math.round(n * 100) / 100) as Nokta;
+
+/**
+ * Çevre sırasıyla parçalar: çevrenin `kenar` köşesinden başlar, `adim` köşe ilerler.
+ * Kale arkaları köşeleri de kapsar. Harfler alt katta I-P, üst katta A-H (12numara.org ve Ticketfoni uyuşuyor).
+ */
+type Parca = { kenar: number; adim: number; blok: number };
+const uzun = (kenar: number) => (): Parca[] => [{ kenar, adim: 1, blok: 9 }];
+const kale = (duz: number) => (kat: Kat): Parca[] => [
+  // Üst katta köşenin uzun tribüne bakan yarısı kuledir.
+  kat === "alt" ? { kenar: duz - 2, adim: 2, blok: 1 } : { kenar: duz - 1, adim: 1, blok: 1 },
+  { kenar: duz, adim: 1, blok: 6 },
+  { kenar: duz + 1, adim: kat === "alt" ? 2 : 1, blok: 1 },
+];
+const TRIBUNLER: [Tribun, (kat: Kat) => Parca[]][] = [["maraton", uzun(0)], ["guney", kale(3)], ["fenerium", uzun(6)], ["kuzey", kale(9)]];
+
+const eski = new Map((oku<StadyumVerisi>(BLOKLAR)?.bloklar ?? []).map((b) => [b.id, b]));
+const bloklar: Blok[] = [];
+
+for (const [tribun, parcalar] of TRIBUNLER) {
+  for (const kat of ["alt", "loca2", "loca1", "ust"] as Kat[]) {
+    const loca = kat === "loca1" || kat === "loca2";
+    // Fenerium'un orta katı (Protokol, 1907) doğrulanana kadar seçilemez.
+    if (loca && tribun !== "maraton") continue;
+    const kaleArkasi = tribun === "guney" || tribun === "kuzey";
+    const olcu = KESIT[kat];
+    let harfNo = kaleArkasi && kat === "alt" ? 8 : 0;
+    for (const { kenar, adim, blok: blokSayisi } of loca ? [{ kenar: 0, adim: 1, blok: 1 }] : parcalar(kat)) {
+      const kose = !duzKenar(kenar);
+      for (let b = 0; b < blokSayisi; b++) {
+        const harf = loca ? "" : String.fromCharCode(65 + harfNo++);
+        const id = loca ? `${tribun}-loca-${kat.slice(-1)}` : `${tribun}-${kat}-${harf.toLowerCase()}`;
+        const siralar: Sira[] = [];
+        for (let s = kose && kat === "alt" ? KOSE_ACIKLIGI.sira : 0; s < (kaleArkasi && kat === "ust" ? KALE_UST_SIRA : olcu.sira); s++) {
+          const [d, y] = [olcu.d + s * olcu.derinlik, olcu.y + s * olcu.basamak];
+          const h = halka(d, y);
+          // Alt köşe bloğu iki tribünün uçlarını düz çizgiyle birleştirir.
+          const uclar = (a: number, c: number): [Nokta, Nokta] => [tribunHatti(a, d, y)[1], tribunHatti(c % 12, d, y)[0]];
+          const [p, q] = !kose ? tribunHatti(kenar, d, y) : adim === 1 ? [h[kenar], h[(kenar + 1) % 12]] : uclar(kenar - 1, kenar + 2);
+          const boy = uzaklik(p, q);
+          if (loca) {
+            const n = LOCA[kat];
+            const bosluk = yuvarla([boy / n - LOCA.koltuk * 0.52, 0, 0])[0];
+            const yari = (n * LOCA.koltuk * 0.52 + (n - 1) * bosluk) / 2 / boy;
+            siralar.push({
+              no: s + 1, bas: yuvarla(ara(p, q, 0.5 - yari)), son: yuvarla(ara(p, q, 0.5 + yari)), ilkKoltuk: 1, adet: n * LOCA.koltuk,
+              bosluklar: Array.from({ length: n - 1 }, (_, i) => ({ sonra: (i + 1) * LOCA.koltuk, genislik: bosluk })),
+            });
+            continue;
+          }
+          // Üst katta blok başına 28 koltuk; köşe bloklarında genişlik ne kadarsa o kadar.
+          const aralik = kat === "ust" ? 0.49 : KOLTUK_ARALIGI;
+          const sutun = Math.min(Math.floor((boy / blokSayisi - MERDIVEN) / aralik), kat === "ust" && !kose ? 28 : Infinity);
+          const orta = (b + 0.5) / blokSayisi;
+          const yari = (sutun * aralik) / 2 / boy;
+          // Üst katta tribün girişine bakan uçlar, alt köşede açıklığa bakan uç kısalır.
+          const giriste = !kose && kat === "ust" && s + 1 >= GIRIS.ilk && s + 1 <= GIRIS.son;
+          const acik = kat === "alt" && s < KOSE_ACIKLIGI.sira && (kenar === 3 || kenar === 9);
+          const [solKes, sagKes] = [b === 0, b === blokSayisi - 1].map((ucta) => (giriste && !ucta ? GIRIS.koltuk : acik && ucta ? KOSE_ACIKLIGI.koltuk : 0));
+          siralar.push({
+            no: s + 1,
+            bas: yuvarla(ara(p, q, orta - yari + (solKes * aralik) / boy)),
+            son: yuvarla(ara(p, q, orta + yari - (sagKes * aralik) / boy)),
+            ilkKoltuk: 1 + solKes,
+            adet: sutun - solKes - sagKes,
+            bosluklar: [],
+          });
+        }
+        const yeni: Blok = {
+          id, tribun, kat, harf,
+          ...(id === "fenerium-ust-e" ? { renk: "beyaz", tip: "basin" } as const : { renk: "lacivert" } as const),
+          desen: kat !== "ust" ? null : tribun === "maraton" ? ("CDEFG".includes(harf) ? "fenerbahce" : null)
+            : tribun !== "fenerium" ? null : "BCD".includes(harf) ? "fener" : "FGH".includes(harf) ? "bahce" : null,
+          dogrulandi: false,
+          ...(id === "maraton-alt-e" && {
+            beklenenAdet: 704,
+            kaynak: "Koltuk toplamı: beIN Sports, 7 Temmuz 2026. Sıra düzeni ve konum yaklaşık.",
+          }),
+          siralar,
+        };
+        const kayit = eski.get(id);
+        bloklar.push(kayit?.dogrulandi ? kayit : yeni);
+      }
+    }
+  }
+}
+
+const veri: StadyumVerisi = {
+  surum: "2026-27",
+  // Fenerium Üst'te yazı, ortadaki basın bölümüyle ikiye ayrılır.
+  desenler: ([["fenerbahce", "FENERBAHÇE"], ["fener", " FENER"], ["bahce", "BAHÇE "]] as const).map(([id, metin]) => ({
+    id, metin, renk: "sari", tabanSira: 9, bloklar: bloklar.filter((b) => b.desen === id).map((b) => b.id),
+  })),
+  bloklar,
+};
+// Her sıra tek satırda: elle düzeltmesi ve git farkı okunaklı kalır.
+const metin = JSON.stringify(veri, null, 1)
+  .replace(/\{\s+"no"[\s\S]*?"bosluklar": \[[\s\S]*?\]\s+\}/g, (s) => s.replace(/\s+/g, " "));
+writeFileSync(BLOKLAR, metin + "\n");
+
+const eskiLed = oku<LedVerisi>(LED);
+const seritler: LedVerisi["seritler"] = [
+  { id: "loca", yukseklik: 0.8, dogrulandi: false, aktif: true, kapali: true,
+    yol: halka(KESIT.loca.d - 0.12, KESIT.loca.led).map(yuvarla) },
+  { id: "ust-kenar", yukseklik: 0.8, dogrulandi: false, aktif: false, kapali: true,
+    yol: halka(KESIT.ust.d - 0.62, KESIT.loca.tavan + 0.1).map(yuvarla) },
+  // Kale arkaları ve Maraton önü; yedek kulübelerinin olduğu Fenerium önü açık.
+  // Çizgiden 5,7 m geride: ilk sıradan taç ve kale çizgisi panonun üstünden görünür.
+  { id: "saha-kenari", yukseklik: 0.8, dogrulandi: false, aktif: true, kapali: false, kasa: true,
+    yol: ([[1, -1], [1, 1], [-1, 1], [-1, -1]] as const).map(([x, z]) => yuvarla([x * (SAHA.boy / 2 + 5.7), 0.17, z * (SAHA.en / 2 + 5.7)])) },
+];
+// Çatı altındaki panolar: üst tribünün arka duvarının önünde, son sıranın başları üzerinde.
+const PANO_D = KESIT.ust.d + KESIT.ust.sira * KESIT.ust.derinlik - 0.5;
+const PANO_Y = KESIT.ust.y + KESIT.ust.sira * KESIT.ust.basamak + 1.3;
+const panoSirasi = (kenar: number, ad: string, adet: number, genislik: number, yukseklik: number, gorsel: (i: number) => Partial<Pano>): Pano[] => {
+  const h = halka(PANO_D, PANO_Y);
+  const [p, q] = [h[kenar], h[(kenar + 1) % 12]];
+  const yari = genislik / 2 / uzaklik(p, q);
+  return Array.from({ length: adet }, (_, i) => {
+    const o = (i + 0.5) / adet;
+    return {
+      id: adet > 1 ? `${ad}-${i + 1}` : ad, sol: yuvarla(ara(p, q, o - yari)), sag: yuvarla(ara(p, q, o + yari)),
+      yukseklik, gorsel: null, aktif: true, dogrulandi: false, ...gorsel(i),
+    };
+  });
+};
+const URETILEN = new Set(["reklam-seridi", "flama", "afis", "skorbord", "kule", "stat-adi", "bayraklar"].map((a) => `/pano/${a}.webp`));
+const panolar: Pano[] = [
+  // Kale arkasında uçtan uca tek şerit; önünde 2,2 m arayla koyu dikmeler.
+  ...([[3, "guney"], [9, "kuzey"]] as const).flatMap(([kenar, ad]) =>
+    panoSirasi(kenar, `reklam-${ad}`, 1, 2 * TRIBUN.kisa - 1, 3.4, () => ({ gorsel: "/pano/reklam-seridi.webp", dikme: 2.2 }))),
+  // Şerit köşeyi dönüp kuleye kadar sürer; aynı görselin logolu parçalarını kullanır.
+  ...([[2, 0], [4, 0.625], [8, 0.625], [10, 0]] as const).flatMap(([kenar, u]) => {
+    const h = halka(PANO_D);
+    const boy = uzaklik(h[kenar], h[kenar + 1]) - 1;
+    return panoSirasi(kenar, `reklam-kose-${kenar}`, 1, boy, 3.4, () => ({ gorsel: "/pano/reklam-seridi.webp", dikme: 2.2, kesit: [u, u + 0.25] }));
+  }),
+  // Dört köşe kulesinde üstte afiş, altta skorbord: 46,8 m², 1790 × 1662 oranı (Türkgün, 16 Haziran 2025).
+  ...[0, 1, 2, 3].flatMap((k) => {
+    const [p, q] = kuleYuzu(k);
+    return ([["afis", 29.6, 7.4, 0], ["skorbord", 22.3, 6.59, 0.5]] as const).map(([ad, y, yukseklik, u]) => ({
+      id: `${ad}-${k + 1}`, sol: yuvarla([p[0], y, p[2]]), sag: yuvarla([q[0], y, q[2]]), yukseklik,
+      gorsel: "/pano/kule.webp", kesit: [u, u + 0.5] as [number, number], aktif: true, dogrulandi: false,
+    }));
+  }),
+  // Kuzey'de alt tribünün üst sıralarına serilen iki sarı-lacivert bayrak; oturanın göz hizasının altında.
+  ...[0.3, 0.7].map((t, i) => {
+    const [p, q] = tribunHatti(9, 7.6, KESIT.alt.y + (7.6 / KESIT.alt.derinlik) * KESIT.alt.basamak + 0.98);
+    const yari = 3 / uzaklik(p, q);
+    return { id: `flama-${i + 1}`, sol: yuvarla(ara(p, q, t - yari)), sag: yuvarla(ara(p, q, t + yari)), yukseklik: 4.4, egim: 8.1, gorsel: "/pano/bayraklar.webp", kesit: [0, 0.5] as [number, number], asili: true, aktif: true, dogrulandi: false };
+  }),
+  // Fenerium Üst'ün alnında stat adı.
+  ...panoSirasi(6, "stat-adi", 1, 34, 0.9, () => ({ gorsel: "/pano/stat-adi.webp" })).map((p) => {
+    const kaydir = (n: Nokta): Nokta => [n[0], KESIT.loca.tavan + 0.28, -(TRIBUN.onZ + KESIT.ust.d - 0.62)];
+    return { ...p, sol: yuvarla(kaydir(p.sol)), sag: yuvarla(kaydir(p.sag)) };
+  }),
+  // Kale arkası panolarının üstünde bayraklar.
+  ...([[3, "guney"], [9, "kuzey"]] as const).flatMap(([kenar, ad]) =>
+    panoSirasi(kenar, `bayrak-${ad}`, 9, 2.1, 1.4, (i) => ({ gorsel: "/pano/bayraklar.webp", kesit: i === 4 ? [0.5, 1] : [0, 0.5], bayrak: true })).map((p) => ({
+      ...p, sol: [p.sol[0], p.sol[1] + 3.9, p.sol[2]] as Nokta, sag: [p.sag[0], p.sag[1] + 3.9, p.sag[2]] as Nokta,
+    }))),
+];
+const led: LedVerisi = {
+  seritler: seritler.map((s) => eskiLed?.seritler.find((e) => e.id === s.id && e.dogrulandi) ?? s),
+  // Panonun görseli elle değiştirilmiş olabilir: konum yenilenir, içerik korunur.
+  panolar: panolar.map((p) => {
+    const e = eskiLed?.panolar?.find((x) => x.id === p.id);
+    if (!e) return p;
+    if (e.dogrulandi) return e;
+    // Üretilen adlardan biri değilse kullanıcının kendi görselidir.
+    const kendi = e.gorsel === null || !URETILEN.has(e.gorsel);
+    return { ...p, aktif: e.aktif, ...(kendi && { gorsel: e.gorsel, kesit: e.kesit }) };
+  }),
+  icerikler: eskiLed?.icerikler ?? [
+    { id: "karsilama", gorsel: "/led/karsilama.webp", sure: 8 },
+    { id: "desen", gorsel: "/led/desen.webp", sure: 8 },
+    { id: "sponsor-1", gorsel: null, sure: 8 },
+  ],
+};
+writeFileSync(LED, JSON.stringify(led, null, 2).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, "[$1, $2, $3]") + "\n");
+
+const toplam = bloklar.reduce((t, b) => t + b.siralar.reduce((a, s) => a + s.adet, 0), 0);
+console.log(`${bloklar.length} blok, ${toplam.toLocaleString("tr-TR")} koltuk (üst sınır, TFF: 47.430)`);

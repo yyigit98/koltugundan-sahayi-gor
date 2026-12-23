@@ -1,0 +1,550 @@
+{
+  "seritler": [
+    {
+      "id": "loca",
+      "yukseklik": 0.8,
+      "dogrulandi": false,
+      "aktif": true,
+      "kapali": true,
+      "yol": [
+        [71.6, 13, 64.58],
+        [-71.6, 13, 64.58],
+        [-80.37, 13, 56.79],
+        [-82.58, 13, 45],
+        [-82.58, 13, -45],
+        [-80.37, 13, -56.79],
+        [-71.6, 13, -64.58],
+        [71.6, 13, -64.58],
+        [80.37, 13, -56.79],
+        [82.58, 13, -45],
+        [82.58, 13, 45],
+        [80.37, 13, 56.79]
+      ]
+    },
+    {
+      "id": "ust-kenar",
+      "yukseklik": 0.8,
+      "dogrulandi": false,
+      "aktif": false,
+      "kapali": true,
+      "yol": [
+        [71.6, 16.6, 60.38],
+        [-71.6, 16.6, 60.38],
+        [-77.01, 16.6, 54.26],
+        [-78.38, 16.6, 45],
+        [-78.38, 16.6, -45],
+        [-77.01, 16.6, -54.26],
+        [-71.6, 16.6, -60.38],
+        [71.6, 16.6, -60.38],
+        [77.01, 16.6, -54.26],
+        [78.38, 16.6, -45],
+        [78.38, 16.6, 45],
+        [77.01, 16.6, 54.26]
+      ]
+    },
+    {
+      "id": "saha-kenari",
+      "yukseklik": 0.8,
+      "dogrulandi": false,
+      "aktif": true,
+      "kapali": false,
+      "kasa": true,
+      "yol": [
+        [58.2, 0.17, -39.7],
+        [58.2, 0.17, 39.7],
+        [-58.2, 0.17, 39.7],
+        [-58.2, 0.17, -39.7]
+      ]
+    }
+  ],
+  "panolar": [
+    {
+      "id": "reklam-guney",
+      "sol": [-98.1, 32.6, 44.5],
+      "sag": [-98.1, 32.6, -44.5],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2
+    },
+    {
+      "id": "reklam-kuzey",
+      "sol": [98.1, 32.6, -44.5],
+      "sag": [98.1, 32.6, 44.5],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2
+    },
+    {
+      "id": "reklam-kose-2",
+      "sol": [-92.88, 32.6, 65.65],
+      "sag": [-97.98, 32.6, 45.48],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2,
+      "kesit": [
+        0,
+        0.25
+      ]
+    },
+    {
+      "id": "reklam-kose-4",
+      "sol": [-97.98, 32.6, -45.48],
+      "sag": [-92.88, 32.6, -65.65],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2,
+      "kesit": [
+        0.625,
+        0.875
+      ]
+    },
+    {
+      "id": "reklam-kose-8",
+      "sol": [92.88, 32.6, -65.65],
+      "sag": [97.98, 32.6, -45.48],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2,
+      "kesit": [
+        0.625,
+        0.875
+      ]
+    },
+    {
+      "id": "reklam-kose-10",
+      "sol": [97.98, 32.6, 45.48],
+      "sag": [92.88, 32.6, 65.65],
+      "yukseklik": 3.4,
+      "gorsel": "/pano/reklam-seridi.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "dikme": 2.2,
+      "kesit": [
+        0,
+        0.25
+      ]
+    },
+    {
+      "id": "afis-1",
+      "sol": [-77.43, 29.6, 71.45],
+      "sag": [-83.26, 29.6, 67.41],
+      "yukseklik": 7.4,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "skorbord-1",
+      "sol": [-77.43, 22.3, 71.45],
+      "sag": [-83.26, 22.3, 67.41],
+      "yukseklik": 6.59,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0.5,
+        1
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "afis-2",
+      "sol": [-83.26, 29.6, -67.41],
+      "sag": [-77.43, 29.6, -71.45],
+      "yukseklik": 7.4,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "skorbord-2",
+      "sol": [-83.26, 22.3, -67.41],
+      "sag": [-77.43, 22.3, -71.45],
+      "yukseklik": 6.59,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0.5,
+        1
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "afis-3",
+      "sol": [77.43, 29.6, -71.45],
+      "sag": [83.26, 29.6, -67.41],
+      "yukseklik": 7.4,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "skorbord-3",
+      "sol": [77.43, 22.3, -71.45],
+      "sag": [83.26, 22.3, -67.41],
+      "yukseklik": 6.59,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0.5,
+        1
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "afis-4",
+      "sol": [83.26, 29.6, 67.41],
+      "sag": [77.43, 29.6, 71.45],
+      "yukseklik": 7.4,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "skorbord-4",
+      "sol": [83.26, 22.3, 67.41],
+      "sag": [77.43, 22.3, 71.45],
+      "yukseklik": 6.59,
+      "gorsel": "/pano/kule.webp",
+      "kesit": [
+        0.5,
+        1
+      ],
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "flama-1",
+      "sol": [74.1, 6.53, -21],
+      "sag": [74.1, 6.53, -15],
+      "yukseklik": 4.4,
+      "egim": 8.1,
+      "gorsel": "/pano/bayraklar.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "asili": true,
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "flama-2",
+      "sol": [74.1, 6.53, 15],
+      "sag": [74.1, 6.53, 21],
+      "yukseklik": 4.4,
+      "egim": 8.1,
+      "gorsel": "/pano/bayraklar.webp",
+      "kesit": [
+        0,
+        0.5
+      ],
+      "asili": true,
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "stat-adi",
+      "sol": [-17, 16.78, -60.38],
+      "sag": [17, 16.78, -60.38],
+      "yukseklik": 0.9,
+      "gorsel": "/pano/stat-adi.webp",
+      "aktif": true,
+      "dogrulandi": false
+    },
+    {
+      "id": "bayrak-guney-1",
+      "sol": [-98.1, 36.5, 41.05],
+      "sag": [-98.1, 36.5, 38.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-2",
+      "sol": [-98.1, 36.5, 31.05],
+      "sag": [-98.1, 36.5, 28.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-3",
+      "sol": [-98.1, 36.5, 21.05],
+      "sag": [-98.1, 36.5, 18.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-4",
+      "sol": [-98.1, 36.5, 11.05],
+      "sag": [-98.1, 36.5, 8.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-5",
+      "sol": [-98.1, 36.5, 1.05],
+      "sag": [-98.1, 36.5, -1.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0.5,
+        1
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-6",
+      "sol": [-98.1, 36.5, -8.95],
+      "sag": [-98.1, 36.5, -11.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-7",
+      "sol": [-98.1, 36.5, -18.95],
+      "sag": [-98.1, 36.5, -21.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-8",
+      "sol": [-98.1, 36.5, -28.95],
+      "sag": [-98.1, 36.5, -31.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-guney-9",
+      "sol": [-98.1, 36.5, -38.95],
+      "sag": [-98.1, 36.5, -41.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-1",
+      "sol": [98.1, 36.5, -41.05],
+      "sag": [98.1, 36.5, -38.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-2",
+      "sol": [98.1, 36.5, -31.05],
+      "sag": [98.1, 36.5, -28.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-3",
+      "sol": [98.1, 36.5, -21.05],
+      "sag": [98.1, 36.5, -18.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-4",
+      "sol": [98.1, 36.5, -11.05],
+      "sag": [98.1, 36.5, -8.95],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-5",
+      "sol": [98.1, 36.5, -1.05],
+      "sag": [98.1, 36.5, 1.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0.5,
+        1
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-6",
+      "sol": [98.1, 36.5, 8.95],
+      "sag": [98.1, 36.5, 11.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-7",
+      "sol": [98.1, 36.5, 18.95],
+      "sag": [98.1, 36.5, 21.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-8",
+      "sol": [98.1, 36.5, 28.95],
+      "sag": [98.1, 36.5, 31.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    },
+    {
+      "id": "bayrak-kuzey-9",
+      "sol": [98.1, 36.5, 38.95],
+      "sag": [98.1, 36.5, 41.05],
+      "yukseklik": 1.4,
+      "gorsel": "/pano/bayraklar.webp",
+      "aktif": true,
+      "dogrulandi": false,
+      "kesit": [
+        0,
+        0.5
+      ],
+      "bayrak": true
+    }
+  ],
+  "icerikler": [
+    {
+      "id": "karsilama",
+      "gorsel": "/led/karsilama.webp",
+      "sure": 8
+    },
+    {
+      "id": "desen",
+      "gorsel": "/led/desen.webp",
+      "sure": 8
+    },
+    {
+      "id": "sponsor-1",
+      "gorsel": null,
+      "sure": 8
+    }
+  ]
+}

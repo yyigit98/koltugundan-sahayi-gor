@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --color-lacivert: #0d2257;
+  --color-gece: #081536;
+  --color-sari: #ffd21f;
+  --color-zemin: #eef2f7;
+  --color-cizgi: #c5cfdd;
+  --color-soluk: #4d5b75;
+}
+
+html, body { height: 100%; }
+body { background: var(--color-zemin); color: var(--color-gece); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; }
+
+/* Telefonda başlık / sahne / alt çubuk; geniş ekranda solda panel, sağda sahne. */
+.uygulama {
+  display: grid; height: 100dvh; overflow: hidden;
+  grid-template: "baslik" auto "sahne" minmax(0, 1fr) "panel" auto / minmax(0, 1fr);
+}
+.govde[data-acik="false"] { display: none; }
+.govde {
+  position: absolute; inset: auto 0 100%; max-height: 58dvh; overflow-y: auto;
+  border-radius: 14px 14px 0 0; box-shadow: 0 -12px 32px rgb(8 21 54 / .22);
+}
+@media (min-width: 900px) {
+  .uygulama { grid-template: "baslik sahne" auto "panel sahne" minmax(0, 1fr) / 372px minmax(0, 1fr); }
+  .govde, .govde[data-acik="false"] {
+    display: block; position: static; flex: 1; max-height: none; border-radius: 0; box-shadow: none;
+  }
+}
+
+.secici { appearance: none; background: transparent; width: 100%; font-weight: 700; cursor: pointer; }
+.secici option { color: var(--color-gece); background: #fff; }
+
+@keyframes kay { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.yukleniyor::after {
+  content: ""; display: block; width: 33%; height: 100%; background: var(--color-lacivert);
+  animation: kay 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .yukleniyor::after { animation: none; width: 100%; opacity: .5; } }
+
+/* Koltuk plakası, kamera yerine otururken katlanır koltuk gibi açılır. */
+@keyframes otur { from { transform: perspective(500px) rotateX(-88deg); opacity: 0; } 60% { transform: perspective(500px) rotateX(9deg); opacity: 1; } to { transform: none; } }
+.plaka { transform-origin: 50% 0; animation: otur .5s .75s cubic-bezier(.3, .7, .3, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .plaka { animation: none; } }

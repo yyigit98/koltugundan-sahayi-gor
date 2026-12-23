@@ -1,0 +1,109 @@
+"use client";
+import { addAfterEffect, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Vector3 } from "three";
+import { useDepo } from "@/lib/depo";
+import { GENEL_FOV } from "@/lib/kamera";
+import { adlariYerlestir } from "./AdYerleri";
+import { Etiketler } from "./Etiketler";
+import { Kamera } from "./Kamera";
+import { Koltuklar } from "./Koltuklar";
+import { Led } from "./Led";
+import { Panolar } from "./Panolar";
+import { Saha } from "./Saha";
+import { Isaret, Tiklama, Vurgu } from "./Tiklama";
+import { Tuval } from "./Tuval";
+import { Cati, Tribun, UstYapi } from "./Yapi";
+
+const bakis = new Vector3();
+const GOKYUZU = "#c3d3e4";
+
+/** İlk kareyi bildirir, ölçümleri tuvale yazar, paylaşım için kare verir. */
+function Gozlem({ kuruldu }: { kuruldu: boolean }) {
+  const tamam = useRef(kuruldu);
+  const { gl, scene, camera, invalidate } = useThree();
+  const ayarla = useDepo((s) => s.ayarla);
+  useEffect(() => {
+    tamam.current = kuruldu;
+    invalidate();
+  }, [kuruldu, invalidate]);
+  useEffect(() => {
+    let onceki = -1;
+    const birak = addAfterEffect(() => {
+      const { render, memory } = gl.info;
+      if (render.frame === onceki || !render.calls) return;
+      onceki = render.frame;
+      // Plakadaki koniyi bakışa çevirir; planda sağ -x, yukarı +z'dir. React'i yeniden çalıştırmaz.
+      const yon = camera.getWorldDirection(bakis);
+      document.getElementById("bakis")?.setAttribute("transform", `rotate(${Math.round((Math.atan2(-yon.x, yon.z) * 180) / Math.PI)})`);
+      Object.assign(gl.domElement.dataset, {
+        kare: render.frame, cizim: render.calls, ucgen: render.triangles,
+        geometri: memory.geometries, doku: memory.textures,
+      });
+      if (useDepo.getState().mod === "genel") adlariYerlestir(camera, gl.domElement.clientWidth, gl.domElement.clientHeight);
+      if (tamam.current && !useDepo.getState().hazir) {
+        ayarla({ hazir: true });
+        // Arayüz şimdi açılır; tribün adlarının yerleşmesi için bir kare daha.
+        requestAnimationFrame(() => invalidate());
+      }
+    });
+    ayarla({
+      kareAl: () => {
+        gl.render(scene, camera);
+        return gl.domElement;
+      },
+    });
+    invalidate();
+    return () => {
+      birak();
+      ayarla({ kareAl: null, hazir: false });
+    };
+  }, [gl, scene, camera, invalidate, ayarla]);
+  return null;
+}
+
+const SON_ASAMA = 6;
+
+/** Sahneyi kare kare kurar: her aşama ayrı görevdir, sayfa kurulurken dokunuşlara yanıt verir. */
+function Asamali() {
+  const [asama, setAsama] = useState(0);
+  useEffect(() => {
+    if (asama === SON_ASAMA) return;
+    const z = setTimeout(() => setAsama(asama + 1), 0);
+    return () => clearTimeout(z);
+  }, [asama]);
+  return (
+    <>
+      <Kamera />
+      <Saha />
+      {asama > 0 && <Tribun />}
+      {asama > 1 && <UstYapi />}
+      {asama > 2 && <Cati />}
+      {asama > 3 && <Koltuklar />}
+      {asama > 4 && <Etiketler />}
+      {asama > 5 && <><Led /><Panolar /><Tiklama /><Isaret /><Vurgu /></>}
+      <Gozlem kuruldu={asama === SON_ASAMA} />
+    </>
+  );
+}
+
+export default function Sahne() {
+  const [ayar] = useState(() => ({
+    flat: true,
+    frameloop: "demand" as const,
+    dpr: [1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2] as [number, number],
+    camera: { fov: GENEL_FOV, near: 5, far: 1800, position: [0, 200, -260] as [number, number, number] },
+    gl: { antialias: true, powerPreference: "high-performance" as const },
+  }));
+  return (
+    <Tuval ayar={ayar}>
+      <color attach="background" args={[GOKYUZU]} />
+      <fog attach="fog" args={[GOKYUZU, 450, 1100]} />
+      <hemisphereLight args={["#ffffff", "#a6afb9", 2.1]} />
+      <directionalLight position={[-90, 160, -60]} intensity={1.6} />
+      <Suspense fallback={null}>
+        <Asamali />
+      </Suspense>
+    </Tuval>
+  );
+}

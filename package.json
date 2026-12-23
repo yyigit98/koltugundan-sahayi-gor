@@ -1,0 +1,47 @@
+{
+  "name": "stadyum",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "tip": "next typegen && tsc --noEmit",
+    "test": "node --test \"tests/birim/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "veri": "node scripts/veri-uret.ts && npm run -s paketle",
+    "led": "node scripts/led-uret.mjs",
+    "model": "node scripts/model-hazirla.mjs",
+    "paketle": "node scripts/paketle.ts",
+    "predev": "npm run -s paketle",
+    "prebuild": "npm run -s paketle"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.188.0",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "sharp": "0.35.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  }
+}
