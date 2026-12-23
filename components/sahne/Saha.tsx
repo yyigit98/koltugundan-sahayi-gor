@@ -55,18 +55,23 @@ function cimDokusu() {
   // Tonu dalgalandıran büyük lekeler; kale ağzında aşınma.
   for (let i = 0; i < 160; i++) leke(rast() * 117 - PAY, rast() * 80 - PAY, 3 + rast() * 9, i % 2 ? "30 52 14" : "132 150 66", 0.16);
   for (const x of [1.5, SAHA.boy - 1.5]) for (let i = 0; i < 14; i++) leke(x + (rast() - 0.5) * 5, SAHA.en / 2 + (rast() - 0.5) * 8, 0.8 + rast() * 1.8, "112 112 62", 0.17);
-  // Kale yanlarındaki halılar.
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = "800 1.3px system-ui, sans-serif";
+  // Kale yanlarındaki halılarda üçer adidas logosu: eğik üç çubuk, tepeleri çubuğa dik kesik.
   for (const x of [-1.6, SAHA.boy + 1.6]) for (const z of [SAHA.en / 2 - 9.5, SAHA.en / 2 + 9.5]) {
     c.fillStyle = "#0d2257";
     c.fillRect(x - 1.05, z - 4.5, 2.1, 9);
     c.save();
     c.translate(x, z);
     c.rotate(x < 0 ? Math.PI / 2 : -Math.PI / 2);
-    c.fillStyle = "#ffd21f";
-    c.fillText("SAHAYI GÖR", 0, 0.08);
+    c.fillStyle = "#fff";
+    c.beginPath();
+    for (const m of [-3, 0, 3]) [0.92, 1.77, 2.63].forEach((boy, i) => {
+      // `w`: çubuğun taban genişliği; `boy` da onun katıdır.
+      const w = 0.62;
+      const [sol, ust] = [m + (i * 1.2 - 1.7) * w, 0.7 - boy * 0.866 * w];
+      const sag = sol + w - (boy * w) / 2;
+      c.moveTo(sol, 0.7); c.lineTo(sol + w, 0.7); c.lineTo(sag, ust); c.lineTo(sag - 0.75 * w, ust + 0.433 * w); c.closePath();
+    });
+    c.fill();
     c.restore();
   }
   c.strokeStyle = c.fillStyle = "#f4f7f2";

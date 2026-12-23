@@ -1,18 +1,22 @@
+import { disNokta } from "./noktalar.ts";
 import type { Mod } from "./depo.ts";
 import { koltukVar, siraBul, varsayilanSecim } from "./koltuk.ts";
 import type { Blok, Secim } from "./tipler.ts";
 
-export function adresYaz(secim: Secim | null, mod: Mod): string {
+export function adresYaz(secim: Secim | null, mod: Mod, nokta: string | null = null): string {
+  if (mod === "cephe") return `/stadyum?nokta=${nokta}`;
   if (!secim) return "/stadyum";
   const yol = `/stadyum/${secim.blok}`;
   return mod === "koltuk" ? `${yol}?sira=${secim.sira}&koltuk=${secim.koltuk}` : yol;
 }
 
-export type AdresSonucu = { secim: Secim | null; mod: Mod; hata: string | null };
+export type AdresSonucu = { secim: Secim | null; mod: Mod; nokta?: string; hata: string | null };
 
 /** Adresi seçime çevirir. Olmayan sıra veya koltukta bloğa döner ve nedenini söyler. */
 export function adresOku(yol: string, sorgu: string, blokBul: (id: string) => Blok | undefined): AdresSonucu {
   const id = yol.match(/^\/stadyum\/([^/]+)\/?$/)?.[1];
+  const nokta = !id && disNokta(new URLSearchParams(sorgu).get("nokta"));
+  if (nokta) return { secim: null, mod: "cephe", nokta: nokta.id, hata: null };
   if (!id) return { secim: null, mod: "genel", hata: null };
   const blok = blokBul(id);
   if (!blok) return { secim: null, mod: "genel", hata: "Bağlantıdaki blok bulunamadı. Listeden bir blok seç." };

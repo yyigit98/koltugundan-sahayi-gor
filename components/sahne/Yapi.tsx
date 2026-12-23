@@ -1,7 +1,6 @@
 "use client";
-import { useThree } from "@react-three/fiber";
-import { lazy, useEffect, useMemo, useState } from "react";
-import { BufferAttribute, DoubleSide, SRGBColorSpace, Texture, TextureLoader } from "three";
+import { lazy, useMemo } from "react";
+import { BufferAttribute, DoubleSide } from "three";
 import { useDepo } from "@/lib/depo";
 import { locaAgi, locaCamAgi } from "@/lib/loca";
 import { ayiriciCamAgi, donanimAgi, feneriumAgi } from "@/lib/donanim";
@@ -12,28 +11,10 @@ import { bloklar, led } from "@/lib/veri";
 import { catiKirisAgi, etkinPanolar, ledKasaAgi, panoCerceveAgi, tribunAgi, ustYapiAgi } from "@/lib/yapi";
 import { agdanGeometri, dokuluGeometri } from "./geometri";
 import { useBeton } from "./malzeme";
+import { Yazi } from "./Yazi";
 
 // GLB yükleyicisi yalnızca model varken indirilir.
 const Model = process.env.MODEL_URL ? lazy(() => import("./Model")) : null;
-
-/** Çatının üstündeki MUSTAFA KEMAL ATATÜRK yazısı; membranın kabarıklığını izler. */
-function CatiYazisi() {
-  const invalidate = useThree((s) => s.invalidate);
-  const g = useMemo(() => dokuluGeometri(catiYaziYuzleri()), []);
-  const [doku, setDoku] = useState<Texture | null>(null);
-  useEffect(() => {
-    const t = new TextureLoader().load("/cati/yazi.webp", () => { setDoku(t); invalidate(); });
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 8;
-    return () => t.dispose();
-  }, [invalidate]);
-  useEffect(() => () => g.dispose(), [g]);
-  return doku && (
-    <mesh geometry={g}>
-      <meshBasicMaterial map={doku} alphaTest={0.45} side={DoubleSide} />
-    </mesh>
-  );
-}
 
 function GriKutu() {
   const catiVar = useDepo((s) => s.catiAcik || s.mod === "koltuk");
@@ -46,6 +27,7 @@ function GriKutu() {
   }, []);
   // Membran ışığı biraz geçirir: alttan bakınca kararmaz. Doku burada hafif bir kir izidir.
   const membran = useBeton(0.45, { color: "#dcdfe3", emissive: "#5f6468", emissiveIntensity: 0.55 });
+  const yazi = useMemo(() => dokuluGeometri(catiYaziYuzleri()), []);
   const kiris = useMemo(() => agdanGeometri(catiKirisAgi(), donanimAgi(bloklar)), []);
   return (
     <>
@@ -56,7 +38,8 @@ function GriKutu() {
         <>
           {/* Çatıya tıklamak altındaki görünmeyen koltuğu seçmesin. */}
           <mesh geometry={ortu} material={membran} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} />
-          <CatiYazisi />
+          {/* MUSTAFA KEMAL ATATÜRK; membranın kabarıklığını izler. */}
+          <Yazi geometri={yazi} gorsel="/cati/yazi.webp" />
           <mesh geometry={kiris}>
             <meshLambertMaterial vertexColors side={DoubleSide} />
           </mesh>
@@ -72,7 +55,7 @@ export function Tribun() {
   return <mesh geometry={g} material={useBeton(1)} />;
 }
 
-/** Loca katı, kuleler ve cephe. */
+/** Loca katı ve kuleler. */
 export function UstYapi() {
   const g = useMemo(() => (MODEL_URL ? null : agdanGeometri(ustYapiAgi(), locaAgi(), feneriumAgi(bloklar))), []);
   const malzeme = useBeton(1);

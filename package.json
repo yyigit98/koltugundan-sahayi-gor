@@ -22,6 +22,7 @@
     "prebuild": "npm run -s paketle",
     "doku": "node scripts/doku-uret.mjs",
     "gokyuzu": "node scripts/gokyuzu-uret.mjs",
+    "cephe": "node scripts/cephe-uret.ts",
     "cevre": "node scripts/cevre-uret.ts"
   },
   "dependencies": {

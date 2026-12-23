@@ -35,6 +35,34 @@
     "fenerium-ust-g",
     "fenerium-ust-h"
    ]
+  },
+  {
+   "id": "adidas",
+   "metin": "adidas",
+   "renk": "sari",
+   "tabanSira": 7,
+   "bloklar": [
+    "maraton-alt-d",
+    "maraton-alt-f"
+   ],
+   "kaliplar": [
+    "adidas",
+    "adidas"
+   ]
+  },
+  {
+   "id": "spor-toto",
+   "metin": "SPOR TOTO",
+   "renk": "sari",
+   "tabanSira": 7,
+   "bloklar": [
+    "guney-alt-l",
+    "guney-alt-m"
+   ],
+   "kaliplar": [
+    "spor",
+    "toto"
+   ]
   }
  ],
  "bloklar": [
@@ -143,7 +171,7 @@
    "kat": "alt",
    "harf": "D",
    "renk": "lacivert",
-   "desen": null,
+   "desen": "adidas",
    "dogrulandi": false,
    "siralar": [
     { "no": 1, "bas": [ 23.27, 1.5, 48.5 ], "son": [ 8.55, 1.5, 48.5 ], "ilkKoltuk": 1, "adet": 32, "bosluklar": [] },
@@ -211,7 +239,7 @@
    "kat": "alt",
    "harf": "F",
    "renk": "lacivert",
-   "desen": null,
+   "desen": "adidas",
    "dogrulandi": false,
    "siralar": [
     { "no": 1, "bas": [ -8.55, 1.5, 48.5 ], "son": [ -23.27, 1.5, 48.5 ], "ilkKoltuk": 1, "adet": 32, "bosluklar": [] },
@@ -809,7 +837,7 @@
    "kat": "alt",
    "harf": "L",
    "renk": "lacivert",
-   "desen": null,
+   "desen": "spor-toto",
    "dogrulandi": false,
    "siralar": [
     { "no": 1, "bas": [ -66.5, 1.5, 14.4 ], "son": [ -66.5, 1.5, 0.6 ], "ilkKoltuk": 1, "adet": 30, "bosluklar": [] },
@@ -842,7 +870,7 @@
    "kat": "alt",
    "harf": "M",
    "renk": "lacivert",
-   "desen": null,
+   "desen": "spor-toto",
    "dogrulandi": false,
    "siralar": [
     { "no": 1, "bas": [ -66.5, 1.5, -0.6 ], "son": [ -66.5, 1.5, -14.4 ], "ilkKoltuk": 1, "adet": 30, "bosluklar": [] },

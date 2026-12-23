@@ -1,15 +1,16 @@
-/** Nötr LED (4096 × 160 px) ve pano görsellerini üretir: npm run led */
-import { mkdirSync, statSync } from "node:fs";
+/** LED (4096 × 160 px), pano ve tabela görsellerini üretir: npm run led */
+import { mkdirSync, readFileSync, statSync } from "node:fs";
 import sharp from "sharp";
 
 const G = 4096, Y = 160;
-const yazi = (x) => `<text x="${x}" y="112" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="96" letter-spacing="10" fill="#ffd21f">KOLTUĞUNDAN SAHAYI GÖR</text>`;
-const ok = (x, r) => `<path d="M${x} 0h60l70 80-70 80h-60l70-80z" fill="${r}"/>`;
+/** Resmî PortalGrup logosu (portalgrup.com), 586 × 83 birim; renkleri ve oranı değiştirilmez. */
+const LOGO = readFileSync("marka/portalgrup.svg", "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+const logo = (orta, ust, en) => `<g transform="translate(${orta - en / 2} ${ust}) scale(${en / 586})">${LOGO}</g>`;
+const slogan = (orta, taban, boy, renk) => `<text x="${orta}" y="${taban}" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="700" font-size="${boy}" fill="${renk}">People - Technology - Value</text>`;
+// Görsel 20,48 m'de bir tekrar eder: iki kez logo ve slogan, aralarında marka renklerinde ince çizgi.
+const ledIci = (zemin, yazi) => `<rect width="${G}" height="${Y}" fill="${zemin}"/>${[0, 2048].map((x) => `${logo(x + 480, 27, 748)}${slogan(x + 1496, 107, 77, yazi)}${[[964, "#0088C4"], [2020, "#91CC00"]].map(([c, r]) => `<rect x="${x + c}" y="34" width="8" height="92" rx="4" fill="${r}"/>`).join("")}`).join("")}`;
 
-const gorseller = {
-  karsilama: `<rect width="${G}" height="${Y}" fill="#0a1f4d"/>${yazi(180)}${yazi(2228)}${[1720, 1840, 3768, 3888].map((x) => ok(x, "#ffd21f")).join("")}`,
-  desen: `<rect width="${G}" height="${Y}" fill="#ffd21f"/>${Array.from({ length: 32 }, (_, i) => ok(i * 128, "#0a1f4d")).join("")}`,
-};
+const gorseller = { portalgrup: ledIci("#050b1c", "#ffffff"), "portalgrup-acik": ledIci("#ffffff", "#12233f") };
 
 async function yaz(yol, g, y, ic) {
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${g}" height="${y}">${ic}</svg>`)).webp({ quality: 82 }).toFile(yol);
@@ -21,32 +22,9 @@ mkdirSync("public/pano", { recursive: true });
 const metin = (x, y, boy, renk, m, ek = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="${boy}" fill="${renk}" ${ek}>${m}</text>`;
 const [LACIVERT, SARI] = ["#0a1f4d", "#ffd21f"];
 
-// Kale arkası reklam şeridi: gerçek marka yok, sektör adlı 12 temsili reklam.
-const A = "#1b1f27";
-const reklamlar = [
-  ["#ffffff", "#1b3a6b", "OTOMOTİV", '<path d="M-52 16a52 52 0 0 1 104 0h-20a32 32 0 0 0-64 0z"/><circle cy="14" r="13"/>'],
-  ["#ffffff", "#0b6e4f", "BANKA", '<path d="M0-44l54 28H-54zM-46-8h16v34h-16zM-8-8H8v34H-8zM30-8h16v34H30zM-54 32H54v10H-54z"/>'],
-  ["#1446a0", "#ffffff", "HAVAYOLU", '<path d="M-60 20L60-34 14 34 0 12z"/>'],
-  ["#ffffff", "#5b3216", "KAHVE", '<path d="M-36-20h64v30a24 24 0 0 1-24 24h-16a24 24 0 0 1-24-24zM32-12h12a14 14 0 0 1 0 28H32v-9h10a5 5 0 0 0 0-10H32z"/>'],
-  ["#6a2fa0", "#ffffff", "TELEKOM", '<circle cy="26" r="9"/><path d="M-26 6a37 37 0 0 1 52 0l-9 9a24 24 0 0 0-34 0zM-46-14a65 65 0 0 1 92 0l-9 9a52 52 0 0 0-74 0z"/>'],
-  ["#ffffff", A, "SPOR GİYİM", '<path d="M-56 30L20-36h24L-32 30zM-10 30l50-44h24L14 30z"/>'],
-  ["#f28c00", "#ffffff", "KARGO", '<path d="M-50-26h58v44h-58zM14-10h22l16 16v12H14z"/><circle cx="-28" cy="26" r="11"/><circle cx="32" cy="26" r="11"/>'],
-  ["#ffffff", "#0077b6", "SU", '<path d="M0-46c22 30 32 44 32 58a32 32 0 0 1-64 0c0-14 10-28 32-58z"/>'],
-  ["#16181d", "#d9b45b", "SAAT", '<path d="M0-42a42 42 0 1 1-.1 0zM0-31a31 31 0 1 0 .1 0zM-4-22h8V2l16 10-5 7L-4 7z" fill-rule="evenodd"/>'],
-  ["#ffffff", "#2a7d2e", "MARKET", '<path d="M-54-34h18l6 14h78L34 14h-56l-18-38h-14z"/><circle cx="-14" cy="28" r="9"/><circle cx="26" cy="28" r="9"/>'],
-  ["#007a78", "#ffffff", "SİGORTA", '<path d="M0-44l40 14v22c0 26-18 42-40 50-22-8-40-24-40-50v-22z"/>'],
-  ["#ffffff", "#e08a00", "ENERJİ", '<path d="M10-46l-42 52h26l-8 40L30-10H4z"/>'],
-];
-// Şerit kesintisiz ve beyazdır: 16 göz, 4096 × 156 px. Ortada tribün sloganı.
-const goz = 4096 / 16;
-const dizi = [0, 2, 4, 1, 6, 3, null, null, null, null, 7, 10, 5, 8, 9, 11];
-await yaz("public/pano/reklam-seridi.webp", 4096, 156, `<rect width="4096" height="156" fill="#f7f8f9"/>${dizi.map((n, i) => {
-  if (n === null) return "";
-  const [zemin, renk, ad, ikon] = reklamlar[n];
-  // Beyaz üstünde okunmayan açık renkli logolar kendi zemin rengini alır.
-  const boya = renk === "#ffffff" ? zemin : renk;
-  return `<g transform="translate(${i * goz + goz / 2} 60) scale(1.12)" fill="${boya}">${ikon}</g>${metin(i * goz + goz / 2, 146, 32, boya, ad)}`;
-}).join("")}${metin(8 * goz, 108, 92, "#15181e", "Taraftarlık Hayattır")}`);
+// Kale arkası reklam şeridi: 4096 × 156 px. 1024 piksellik gözlerde sırayla logo ve slogan;
+// köşe parçaları yalnızca logolu gözü kullanır.
+await yaz("public/pano/reklam-portalgrup.webp", 4096, 156, `<rect width="4096" height="156" fill="#f7f8f9"/>${[0, 2048].map((x) => logo(x + 512, 13, 900) + slogan(x + 1536, 104, 70, "#12233f")).join("")}`);
 
 // Köşe kulesi: solda afiş (7,1 × 7,4 m), sağda skorbord (7,1 × 6,6 m). Skorbord gerçek bir maçı göstermez.
 await yaz("public/pano/kule.webp", 1280, 640, `<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#16357f"/><stop offset="1" stop-color="#060f2a"/></linearGradient></defs><rect width="640" height="640" fill="url(#g)"/><path d="M0 640L270 0h90L90 640zM150 640L420 0h30L180 640z" fill="${SARI}" fill-opacity=".9"/><path d="M0 430h640v210H0z" fill="#060f2a" fill-opacity=".82"/>${metin(320, 515, 76, SARI, "BU TRİBÜN")}${metin(320, 600, 76, "#fff", "SENİN")}<g transform="translate(640 0)"><rect width="640" height="640" fill="#060b18"/><rect width="640" height="130" fill="${LACIVERT}"/>${metin(320, 88, 62, SARI, "SAHAYI GÖR")}${metin(160, 260, 74, "#fff", "EV")}${metin(480, 260, 74, "#fff", "KONUK")}${metin(160, 452, 180, SARI, "0")}${metin(480, 452, 180, SARI, "0")}<path d="M320 205v270" stroke="#33415f" stroke-width="6"/>${metin(320, 588, 82, "#fff", "00:00")}</g>`);
@@ -59,3 +37,16 @@ await yaz("public/pano/bayraklar.webp", 768, 256, `<rect width="384" height="256
 mkdirSync("public/cati", { recursive: true });
 const harf = (m, satir, boy) => [...m].map((h, i) => metin(i * 150 + 75, satir * 200 + 100 + boy * 0.36, boy, "#1d2632", h)).join("");
 await yaz("public/cati/yazi.webp", 1950, 400, harf("MUSTAFA KEMAL", 0, 190) + harf("ATATÜRK", 1, 176));
+
+// Dış cephe atlası: yerleri lib/cephe.ts içindeki CEPHE_ATLAS'ta. Kulüp arması ve sponsor yoktur.
+const fenerium = (x, renk) => `<g transform="translate(${x} 0)">${[0, 1, 2].map((i) => `<rect x="${30 + i * 26}" y="26" width="16" height="98" fill="${i === 1 ? SARI : renk}"/>`).join("")}<text x="122" y="118" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="122" textLength="872" lengthAdjust="spacingAndGlyphs" fill="${renk}">FENERIUM</text></g>`;
+const stad = (x, renk) => `<text x="${x + 512}" y="68" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="62" textLength="1000" fill="${renk}" stroke="${renk}" stroke-width="3">ŞÜKRÜ SARACOĞLU STADYUMU</text>`;
+const kutu = (x, zemin, m) => `<rect x="${x + 2}" y="254" width="252" height="72" fill="${zemin}"/>${metin(x + 128, 308, 50, "#ffffff", m)}`;
+// Vitrin: aydınlık iç mekân, raflar ve formalı mankenler.
+const manken = (x, a, b, cizgili) => `<g transform="translate(${x} 396)"><circle cx="0" cy="22" r="20" fill="#d9d4cb"/><path d="M-12 40h24v18h-24z" fill="#d9d4cb"/><path d="M-30 56h60l34 24-16 44-18-8v112h-60V116l-18 8-16-44z" fill="${a}"/>${cizgili ? [-24, -4, 16].map((c) => `<rect x="${c}" y="58" width="9" height="170" fill="${b}"/>`).join("") : `<path d="M-30 128h60v14h-60z" fill="${b}"/>`}<path d="M-32 228h64l6 66h-32l-6-34-6 34h-32z" fill="${b}"/><path d="M-26 294h16v68h-16zM10 294h16v68H10z" fill="#d9d4cb"/></g>`;
+const vitrin = `<rect y="340" width="1024" height="440" fill="url(#ic)"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${70 + i * 126}" cy="360" r="7" fill="#fff6dc"/>`).join("")}${[0, 1, 2].map((s) => Array.from({ length: 34 }, (_, i) => `<rect x="${8 + i * 30}" y="${420 + s * 92}" width="20" height="62" fill="${["#14306b", SARI, "#e9ebee", "#1d2430"][(i * 5 + s * 3) % 4]}" opacity=".6"/>`).join("") + `<rect y="${414 + s * 92}" width="1024" height="5" fill="#8a8f98"/>`).join("")}<rect y="730" width="1024" height="50" fill="#4a4d55"/>${manken(110, SARI, LACIVERT, true)}${manken(260, "#f4f4f1", LACIVERT, false)}${manken(420, LACIVERT, SARI, true)}${manken(600, SARI, LACIVERT, false)}${manken(760, LACIVERT, SARI, false)}${manken(910, SARI, LACIVERT, true)}`;
+const afis = `<rect x="1030" y="340" width="1012" height="440" fill="#0c2152"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${1030 + i * 150} 340h74l-150 440h-74z" fill="${SARI}" opacity="${i % 2 ? 0.95 : 0.35}" clip-path="url(#a)"/>`).join("")}`;
+await yaz("public/pano/cephe.webp", 2048, 1024, `<defs><linearGradient id="ic" x2="0" y2="1"><stop stop-color="#e8dfc8"/><stop offset="1" stop-color="#6e675c"/></linearGradient><clipPath id="a"><rect x="1030" y="340" width="1012" height="440"/></clipPath></defs>
+${fenerium(0, "#12275e")}${fenerium(1024, "#3448ff")}<g transform="translate(0 156)">${stad(0, "#1d2a4a")}${stad(1024, "#f2f4f7")}</g>
+${kutu(0, "#c4573d", "GİRİŞ")}${kutu(256, "#c4573d", "ÇIKIŞ")}${[29, 30, 31].map((n, i) => kutu(512 + i * 256, "#20304f", `KAPI ${n}`)).join("")}
+${vitrin}${afis}<g transform="translate(0 790)">${`<text x="1024" y="150" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="150" textLength="1900" lengthAdjust="spacing" fill="#15181e">ŞÜKRÜ SARACOĞLU STADYUMU</text>`}</g>`);

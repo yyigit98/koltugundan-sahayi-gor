@@ -6,7 +6,9 @@ import {
   MeshLambertMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace, TextureLoader, type WebGLProgramParametersWithUniforms,
 } from "three";
 import cevre from "@/data/cevre.json";
+import { DIS_NOKTALAR } from "@/lib/noktalar";
 import { useDepo } from "@/lib/depo";
+import { disarida } from "@/lib/kamera";
 import { TELEFON } from "./malzeme";
 
 type Parca = { nesneler: Mesh[]; birak: () => void };
@@ -66,14 +68,17 @@ async function yukle(): Promise<Parca> {
 
   const yaprak = new MeshLambertMaterial({ flatShading: true, transparent: true });
   yaprak.onBeforeCompile = golgelendirici(false);
-  const sayi = Math.min(na, TELEFON ? 350 : na);
+  // Sokaktan bakılan noktanın dibindeki ağaç bütün manzarayı kapatırdı.
+  const uygun = Array.from({ length: Math.min(na, TELEFON ? 350 : na) }, (_, i) => i)
+    .filter((i) => !DIS_NOKTALAR.some(({ goz, bak }) => [0, 0.5, 1].some((t) => Math.hypot(agac[i * 3] / 10 - goz[0] - (bak[0] - goz[0]) * t, agac[i * 3 + 1] / 10 - goz[2] - (bak[2] - goz[2]) * t) < 15)));
+  const sayi = uygun.length;
   const agaclar = new InstancedMesh(new SphereGeometry(1, 6, 4), yaprak, sayi);
   const m = new Matrix4();
   const renk = new Color();
-  for (let i = 0; i < sayi; i++) {
+  for (const [sira, i] of uygun.entries()) {
     const [x, z, r] = [agac[i * 3] / 10, agac[i * 3 + 1] / 10, agac[i * 3 + 2] / 10];
-    agaclar.setMatrixAt(i, m.makeRotationY(i).scale({ x: r, y: r * 1.25, z: r } as never).setPosition(x, r * 1.35, z));
-    agaclar.setColorAt(i, renk.setHSL(0.21 + ((i * 7) % 10) * 0.008, 0.34, 0.19 + ((i * 13) % 11) * 0.011));
+    agaclar.setMatrixAt(sira, m.makeRotationY(i).scale({ x: r, y: r * 1.25, z: r } as never).setPosition(x, r * 1.35, z));
+    agaclar.setColorAt(sira, renk.setHSL(0.21 + ((i * 7) % 10) * 0.008, 0.34, 0.19 + ((i * 13) % 11) * 0.011));
   }
   const nesneler = [zemin, binalar, agaclar];
   for (const n of nesneler) {
@@ -91,10 +96,10 @@ async function yukle(): Promise<Parca> {
   };
 }
 
-/** Stadyumun çevresi. İlk genel görünümde, stadyum göründükten sonra yüklenir; koltukta çizilmez. */
+/** Stadyumun çevresi. Dışarıdan ilk bakışta, stadyum göründükten sonra yüklenir; koltukta çizilmez. */
 export function Cevre() {
   const invalidate = useThree((s) => s.invalidate);
-  const gerek = useDepo((s) => s.hazir && s.mod === "genel");
+  const gerek = useDepo((s) => s.hazir && s.mod !== "koltuk");
   const [istendi, setIstendi] = useState(false);
   const [parca, setParca] = useState<Parca | null>(null);
   const grup = useRef<Group>(null);
@@ -118,7 +123,7 @@ export function Cevre() {
   }, [istendi, invalidate]);
 
   useFrame(({ camera }) => {
-    if (grup.current) grup.current.visible = camera.position.length() > 135;
+    if (grup.current) grup.current.visible = disarida(camera.position);
   });
   return parca && <group ref={grup}>{parca.nesneler.map((n) => <primitive key={n.uuid} object={n} />)}</group>;
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SahneYukleyici } from "@/components/SahneYukleyici";
 import { adresOku } from "@/lib/adres";
+import { DIS_NOKTALAR, disNokta } from "@/lib/noktalar";
 import { useDepo } from "@/lib/depo";
 import { git } from "@/lib/gezinme";
 import { blokAdedi, manzaraOlcusu, sinirla, siraBul, varsayilanSecim } from "@/lib/koltuk";
@@ -69,20 +70,20 @@ function Simge({ d }: { d: string }) {
 }
 
 export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
-  const { secim: depoSecimi, mod, ledAcik, catiAcik, durbun, hazir, ayarla } = useDepo();
+  const { secim: depoSecimi, mod, nokta: noktaId, ledAcik, catiAcik, durbun, hazir, ayarla } = useDepo();
   const [hata, setHata] = useState<string | null>(null);
   const [acik, setAcik] = useState(false);
   const [bildirim, setBildirim] = useState("");
   const ekran = useSyncExternalStore(ekranAbone, ekranOku, () => "genis");
   const genis = ekran === "genis";
   // Sahneye bir kez dokunan hareketi öğrenmiştir; ipucu manzaranın önünden çekilir.
-  const [denendi, setDenendi] = useState({ genel: false, koltuk: false });
+  const [denendi, setDenendi] = useState({ genel: false, koltuk: false, cephe: false });
 
   // Adres çubuğu → durum: ilk açılış ve geri/ileri tuşları.
   useEffect(() => {
     const oku = () => {
       const r = adresOku(location.pathname, location.search, blokBul);
-      ayarla({ secim: r.secim, mod: r.mod, durbun: false });
+      ayarla({ secim: r.secim, mod: r.mod, nokta: r.nokta ?? null, durbun: false });
       setHata(r.hata);
       // Telefonda uyarı kapalı sayfanın içinde kalmasın.
       if (r.hata) setAcik(true);
@@ -99,6 +100,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   const blok = blokBul(secim.blok)!;
   const sira = siraBul(blok, secim.sira)!;
   const koltukta = mod === "koltuk";
+  const nokta = disNokta(noktaId);
   const olcu = manzaraOlcusu(blok, secim);
   const ad = blokAdi(blok);
   const tamAd = koltukAdi(blok, secim);
@@ -107,15 +109,15 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   const baslikBlok = depoSecimi || baslangicBlok ? manzara : SITE;
 
   useEffect(() => {
-    if (!depoSecimi) return;
-    const baslik = `${koltukta ? tamAd : manzara} | ${SITE}`;
+    if (!depoSecimi && !nokta) return;
+    const baslik = `${nokta ? `${nokta.ad}, dış cephe` : koltukta ? tamAd : manzara} | ${SITE}`;
     const yaz = () => { if (document.title !== baslik) document.title = baslik; };
     yaz();
     // Next, sayfanın kendi başlığını sonradan geri yazabiliyor.
     const izle = new MutationObserver(yaz);
     izle.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => izle.disconnect();
-  }, [depoSecimi, koltukta, tamAd, manzara]);
+  }, [depoSecimi, nokta, koltukta, tamAd, manzara]);
 
   useEffect(() => {
     if (!bildirim) return;
@@ -125,7 +127,8 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
 
   const sec = useCallback((s: Secim, m = useDepo.getState().mod) => {
     setHata(null);
-    git(s, m);
+    // Sokaktayken yapılan seçim stadyuma döndürür.
+    git(s, m === "cephe" ? "genel" : m);
   }, []);
   const blokSec = useCallback((id: string) => {
     const b = blokBul(id);
@@ -163,8 +166,8 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   );
 
   const paylas = async () => {
-    git(secim, mod);
-    const veri = { title: tamAd, url: location.href };
+    git(depoSecimi ?? (nokta ? null : secim), mod, noktaId);
+    const veri = { title: nokta?.ad ?? tamAd, url: location.href };
     try {
       if (matchMedia("(pointer: coarse)").matches && navigator.share) await navigator.share(veri);
       else {
@@ -193,18 +196,33 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
         <Ipucu />
         {hazir && (
           <>
-            {koltukta ? <Plaka blok={blok} secim={secim} /> : <TribunAdlari secili={depoSecimi ? blok.tribun : null} sec={(t) => tribunKatSec(t, blok.kat)} />}
+            {koltukta ? <Plaka blok={blok} secim={secim} /> : nokta ? (
+              <div data-nokta className="pointer-events-none absolute top-3 left-3 rounded-lg bg-sari px-3 py-2 text-gece shadow-lg">
+                <p className="text-xs font-semibold">{nokta.yer}</p>
+                <p className="text-lg leading-tight font-extrabold genis:text-2xl">{nokta.ad}</p>
+              </div>
+            ) : <TribunAdlari secili={depoSecimi ? blok.tribun : null} sec={(t) => tribunKatSec(t, blok.kat)} />}
             <div className="absolute top-3 right-3 flex gap-2">
               {koltukta && (
                 <button className={ustDugme} aria-pressed={durbun} onClick={() => ayarla({ durbun: !durbun })}>Dürbün</button>
               )}
-              {!koltukta && (
+              {mod === "genel" && (
                 <button className={ustDugme} aria-pressed={catiAcik} onClick={() => ayarla({ catiAcik: !catiAcik })}>Çatı</button>
               )}
-              <button className={ustDugme} aria-pressed={ledAcik} onClick={() => ayarla({ ledAcik: !ledAcik })}>LED</button>
+              {!nokta && <button className={ustDugme} aria-pressed={ledAcik} onClick={() => ayarla({ ledAcik: !ledAcik })}>LED</button>}
+              {!koltukta && (
+                <button className={ustDugme} aria-pressed={!!nokta} onClick={() => (nokta ? git(depoSecimi, "genel") : git(depoSecimi, "cephe", DIS_NOKTALAR[0].id))}>Dış cephe</button>
+              )}
             </div>
-            {!(denendi[mod] && (!koltukta || blok.dogrulandi)) && <p className={`pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)] rounded-md bg-gece/80 px-3 py-1.5 text-sm text-white ${koltukta ? "bottom-3" : "bottom-8 genis:bottom-3"}`}>
-              {koltukta ? (
+            {nokta && (
+              <nav aria-label="Dış cephe noktaları" className="absolute inset-x-0 bottom-7 flex gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none] genis:justify-center">
+                {DIS_NOKTALAR.map((n) => (
+                  <button key={n.id} className={`${ustDugme} shrink-0 whitespace-nowrap`} aria-pressed={n.id === nokta.id} onClick={() => git(depoSecimi, "cephe", n.id)}>{n.ad}</button>
+                ))}
+              </nav>
+            )}
+            {!(denendi[mod] && (!koltukta || blok.dogrulandi)) && <p className={`pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)] rounded-md bg-gece/80 px-3 py-1.5 text-sm text-white ${nokta ? "bottom-22" : koltukta ? "bottom-3" : "bottom-8 genis:bottom-3"}`}>
+              {nokta ? "Çevreye bakmak için sürükle" : koltukta ? (
                 <>
                   {!denendi.koltuk && <>Çevreye bakmak için sürükle{!blok.dogrulandi && " · "}</>}
                   {!blok.dogrulandi && "Yaklaşık manzara"}
@@ -290,7 +308,10 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
           <button className={ikincil} onClick={paylas}><Simge d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1" />{genis ? "Bağlantıyı paylaş" : "Paylaş"}</button>
           <button
             className={ikincil} disabled={!hazir}
-            onClick={async () => (await import("@/lib/kart")).kartIndir(tamAd, `Yaklaşık manzara · Saha merkezine ${Math.round(olcu.uzaklik)} m`, `${secim.blok}-${secim.sira}-${secim.koltuk}.png`)}
+            onClick={async () => (await import("@/lib/kart")).kartIndir(
+              nokta?.ad ?? tamAd, nokta ? `${nokta.yer} · Yaklaşık dış cephe` : `Yaklaşık manzara · Saha merkezine ${Math.round(olcu.uzaklik)} m`,
+              nokta ? `${nokta.id}.png` : `${secim.blok}-${secim.sira}-${secim.koltuk}.png`,
+            )}
           >
             <Simge d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />{genis ? "Görseli indir" : "Görsel"}
           </button>

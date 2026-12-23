@@ -63,7 +63,7 @@
       "sol": [-98.1, 32.6, 44.5],
       "sag": [-98.1, 32.6, -44.5],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2
@@ -73,7 +73,7 @@
       "sol": [98.1, 32.6, -44.5],
       "sag": [98.1, 32.6, 44.5],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2
@@ -83,7 +83,7 @@
       "sol": [-92.88, 32.6, 65.65],
       "sag": [-97.98, 32.6, 45.48],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2,
@@ -97,13 +97,13 @@
       "sol": [-97.98, 32.6, -45.48],
       "sag": [-92.88, 32.6, -65.65],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2,
       "kesit": [
-        0.625,
-        0.875
+        0.5,
+        0.75
       ]
     },
     {
@@ -111,13 +111,13 @@
       "sol": [92.88, 32.6, -65.65],
       "sag": [97.98, 32.6, -45.48],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2,
       "kesit": [
-        0.625,
-        0.875
+        0.5,
+        0.75
       ]
     },
     {
@@ -125,7 +125,7 @@
       "sol": [97.98, 32.6, 45.48],
       "sag": [92.88, 32.6, 65.65],
       "yukseklik": 3.4,
-      "gorsel": "/pano/reklam-seridi.webp",
+      "gorsel": "/pano/reklam-portalgrup.webp",
       "aktif": true,
       "dogrulandi": false,
       "dikme": 2.2,
@@ -235,36 +235,6 @@
         0.5,
         1
       ],
-      "aktif": true,
-      "dogrulandi": false
-    },
-    {
-      "id": "flama-1",
-      "sol": [74.1, 6.53, -21],
-      "sag": [74.1, 6.53, -15],
-      "yukseklik": 4.4,
-      "egim": 8.1,
-      "gorsel": "/pano/bayraklar.webp",
-      "kesit": [
-        0,
-        0.5
-      ],
-      "asili": true,
-      "aktif": true,
-      "dogrulandi": false
-    },
-    {
-      "id": "flama-2",
-      "sol": [74.1, 6.53, 15],
-      "sag": [74.1, 6.53, 21],
-      "yukseklik": 4.4,
-      "egim": 8.1,
-      "gorsel": "/pano/bayraklar.webp",
-      "kesit": [
-        0,
-        0.5
-      ],
-      "asili": true,
       "aktif": true,
       "dogrulandi": false
     },
@@ -532,13 +502,13 @@
   ],
   "icerikler": [
     {
-      "id": "karsilama",
-      "gorsel": "/led/karsilama.webp",
+      "id": "portalgrup",
+      "gorsel": "/led/portalgrup.webp",
       "sure": 8
     },
     {
-      "id": "desen",
-      "gorsel": "/led/desen.webp",
+      "id": "portalgrup-acik",
+      "gorsel": "/led/portalgrup-acik.webp",
       "sure": 8
     },
     {

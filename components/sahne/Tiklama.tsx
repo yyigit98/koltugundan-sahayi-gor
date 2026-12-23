@@ -47,7 +47,7 @@ export function Tiklama() {
       geometry={g} visible={false}
       onPointerMove={(e) => {
         // Yalnızca fare: dokunmada imleç yoktur, sürüklerken de bilgi gösterilmez.
-        if (e.pointerType !== "mouse" || e.buttons || e.faceIndex == null) return ustundeAyarla(null);
+        if (useDepo.getState().mod === "cephe" || e.pointerType !== "mouse" || e.buttons || e.faceIndex == null) return ustundeAyarla(null);
         e.stopPropagation();
         const blok = bloklar[sahip[Math.floor(e.faceIndex / 2)]];
         const secim = enYakinKoltuk(blok, [e.point.x, e.point.y, e.point.z]);
@@ -58,7 +58,7 @@ export function Tiklama() {
       onPointerOut={() => ustundeAyarla(null)}
       onClick={(e) => {
         // Sürükleyip bırakmak seçim sayılmaz.
-        if (yol.current > 8 || e.faceIndex == null) return;
+        if (useDepo.getState().mod === "cephe" || yol.current > 8 || e.faceIndex == null) return;
         e.stopPropagation();
         const blok = bloklar[sahip[Math.floor(e.faceIndex / 2)]];
         git(enYakinKoltuk(blok, [e.point.x, e.point.y, e.point.z]), "koltuk");

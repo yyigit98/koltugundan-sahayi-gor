@@ -11,7 +11,7 @@ export type Ag = { konum: Float32Array; renk: Float32Array; dokulu?: Uint8Array 
 
 type Renk = [number, number, number];
 /** sRGB onaltılık rengi, köşe renklerinin beklediği doğrusal uzaya çevirir. */
-function onalti(h: number): Renk {
+export function onalti(h: number): Renk {
   return [h >> 16, (h >> 8) & 255, h & 255].map((v) => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -27,13 +27,13 @@ export const R = {
   celikKoyu: onalti(0xa3aab2),
   /** 1'in üstü bilinçli: gölgede de parlak beyaz kalır. */
   isik: [6, 6, 5.6] as Renk,
-  panel: onalti(0xcfd5dd), cephe: onalti(0xe2dbc4), cephe2: onalti(0xd8d0b7), tas: onalti(0x4b525c), kapi: onalti(0x6a4c32), kremAcik: onalti(0xefe5c6), krem: onalti(0xe0d2a8),
+  panel: onalti(0xcfd5dd), tas: onalti(0x4b525c), kapi: onalti(0x6a4c32), kremAcik: onalti(0xefe5c6), krem: onalti(0xe0d2a8),
   zemin: onalti(0x5d6671), pist: onalti(0x80858b), sari: onalti(0xffd21f), korkuluk: onalti(0xd9c67a), tunel: onalti(0x16357f),
   kulube: onalti(0x66717f), kulubeUst: onalti(0xb9c6d2), isitici: onalti(0xf5921e), beyaz: onalti(0xffffff),
 };
 
 const BETONLAR = new Set<Renk>([
-  R.beton, R.betonUst, R.riht, R.rihtUst, R.basamak, R.basamakRiht, R.duvar, R.kule, R.zemin, R.pist, R.krem, R.kremAcik, R.cephe, R.cephe2, R.tas, R.hali, R.masa, R.ortu,
+  R.beton, R.betonUst, R.riht, R.rihtUst, R.basamak, R.basamakRiht, R.duvar, R.kule, R.zemin, R.pist, R.krem, R.kremAcik, R.tas, R.hali, R.masa, R.ortu,
 ]);
 
 export class Cizici {
@@ -285,7 +285,7 @@ export function kuleYuzu(kose: number): [Nokta, Nokta] {
 /** Kule arkada durur ki yanındaki sıraların görüşünü kesmesin. */
 const KULE_D = 27.5;
 
-/** Loca katı, üst tribün alnı, ve dış cephe. */
+/** Loca katı, üst tribün alnı ve arka duvar. */
 export function ustYapiAgi(): Ag {
   const c = new Cizici();
   const { loca, ust, cephe } = KESIT;
@@ -331,7 +331,7 @@ export function ustYapiAgi(): Ag {
   }
   c.kusak(halka(arkaHat, k0), halka(arkaHat, arkaKot + 1.2), R.duvar, kuleKenari);
 
-  // Üst tribünün arka duvarı ve dış cephe.
+  // Üst tribünün arka duvarı. Dış cephe cephe.ts'tedir.
   const arkaD = ust.d + ust.sira * ust.derinlik - 0.05;
   const arkaY = ust.y + ust.sira * ust.basamak;
   c.kusak(halka(arkaD, arkaY - 3), halka(arkaD, arkaY + 1.2), R.duvar);
@@ -339,25 +339,6 @@ export function ustYapiAgi(): Ag {
   const kaleY = ust.y + KALE_UST_SIRA * ust.basamak;
   c.kusak(halka(ust.d + KALE_UST_SIRA * ust.derinlik - 0.05, kaleY), halka(arkaD, kaleY), R.betonUst, (k) => ustVar(k) && k % 6 !== 0);
   c.kusak(halka(arkaD, arkaY + 1.2), halka(cephe.d, arkaY + 1.2), R.riht);
-  const [taban, tepe] = [halka(cephe.d, 0), halka(cephe.d, 0)];
-  taban.forEach((p, i) => {
-    const q = taban[(i + 1) % 12];
-    const adet = Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 5);
-    for (let k = 0; k < adet; k++) {
-      const [a, b] = [ara(p, q, k / adet), ara(tepe[i], tepe[(i + 1) % 12], (k + 1) / adet)];
-      const t = (oran: number, y: number) => yukselt(ara(a, b, oran), y);
-      c.dortgen(t(0, 0), t(1, 0), t(1, 5), t(0, 5), R.tas);
-      c.dortgen(t(0, 5), t(1, 5), t(1, cephe.ust), t(0, cephe.ust), k % 2 ? R.cephe : R.cephe2);
-      // Kapılar, pencere sıraları ve kat silmeleri; yüzeyden 25 cm dışarıda.
-      const cikik = halka(cephe.d + 0.25, 0);
-      const [p1, q1] = [cikik[i], cikik[(i + 1) % 12]];
-      const u = (oran: number, y: number) => yukselt(ara(p1, q1, (k + oran) / adet), y);
-      if (k % 3 === 1) c.dortgen(u(0.15, 0), u(0.85, 0), u(0.85, 3.6), u(0.15, 3.6), R.karanlik);
-      for (const y of [8, 14, 20]) if ((k + y / 2) % 4) c.dortgen(u(0.2, y), u(0.8, y), u(0.8, y + 2), u(0.2, y + 2), R.cam);
-      for (const y of [5, 12, 18, 24]) c.dortgen(u(0, y), u(1, y), u(1, y + 0.35), u(0, y + 0.35), R.kolon);
-      c.dortgen(u(0, 29), u(1, 29), u(1, 31), u(0, 31), R.lacivert);
-    }
-  });
 
   return c.bitir();
 }
@@ -473,11 +454,7 @@ export function panoYuzleri(panolar: Pano[]) {
   const konum: number[] = [], uv: number[] = [], sira: number[] = [];
   panolar.forEach((p, i) => {
     const [u0, u1] = p.kesit ?? [0, 1];
-    const boy = Math.hypot(p.sag[0] - p.sol[0], p.sag[2] - p.sol[2]);
-    // Sol ve sağ sahadan bakışa göredir; dışarısı (dz, -dx) yönünde kalır.
-    const e = (p.egim ?? 0) / boy;
-    const [ex, ez] = [(p.sag[2] - p.sol[2]) * e, -(p.sag[0] - p.sol[0]) * e];
-    const ust = (q: Nokta): Nokta => [q[0] + ex, q[1] + p.yukseklik, q[2] + ez];
+    const ust = (q: Nokta): Nokta => [q[0], q[1] + p.yukseklik, q[2]];
     konum.push(...p.sol, ...p.sag, ...ust(p.sag), ...ust(p.sol));
     uv.push(u0, 0, u1, 0, u1, 1, u0, 1);
     const a = i * 4;
@@ -490,7 +467,6 @@ export function panoYuzleri(panolar: Pano[]) {
 export function panoCerceveAgi(panolar: Pano[]): Ag {
   const c = new Cizici();
   for (const p of panolar) {
-    if (p.asili) continue;
     if (p.bayrak) {
       c.cubuk(yukselt(p.sol, p.sol[1] - 1), yukselt(p.sol, p.sol[1] + p.yukseklik + 0.15), 0.08, R.kolon);
       continue;

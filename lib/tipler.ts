@@ -47,6 +47,8 @@ export type Desen = {
   bloklar: string[];
   /** Harflerin taban çizgisinin oturduğu sıra. */
   tabanSira: number;
+  /** Doluysa yazı yerine koltuk koltuk kalıp: her bloğa `KALIPLAR`dan bir ad. */
+  kaliplar?: string[];
 };
 
 export type StadyumVerisi = { surum: string; desenler: Desen[]; bloklar: Blok[] };
@@ -78,10 +80,6 @@ export type Pano = {
   kesit?: [number, number];
   /** Önündeki ince koyu dikmelerin aralığı, metre. */
   dikme?: number;
-  /** Üst kenarın dışarı doğru kayması, metre: tribünün üstüne serilen bayrak için. */
-  egim?: number;
-  /** Kasasız: duvara veya alna doğrudan asılı. */
-  asili?: boolean;
   /** true ise kasa yerine yalnızca direk çizilir (bayrak). */
   bayrak?: boolean;
   aktif: boolean;

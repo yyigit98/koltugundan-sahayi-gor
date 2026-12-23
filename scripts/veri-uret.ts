@@ -81,7 +81,8 @@ for (const [tribun, parcalar] of TRIBUNLER) {
         const yeni: Blok = {
           id, tribun, kat, harf,
           ...(id === "fenerium-ust-e" ? { renk: "beyaz", tip: "basin" } as const : { renk: "lacivert" } as const),
-          desen: kat !== "ust" ? null : tribun === "maraton" ? ("CDEFG".includes(harf) ? "fenerbahce" : null)
+          desen: kat === "alt" ? (["maraton-alt-d", "maraton-alt-f"].includes(id) ? "adidas" : ["guney-alt-l", "guney-alt-m"].includes(id) ? "spor-toto" : null)
+            : kat !== "ust" ? null : tribun === "maraton" ? ("CDEFG".includes(harf) ? "fenerbahce" : null)
             : tribun !== "fenerium" ? null : "BCD".includes(harf) ? "fener" : "FGH".includes(harf) ? "bahce" : null,
           dogrulandi: false,
           ...(id === "maraton-alt-e" && {
@@ -100,9 +101,12 @@ for (const [tribun, parcalar] of TRIBUNLER) {
 const veri: StadyumVerisi = {
   surum: "2026-27",
   // Fenerium Üst'te yazı, ortadaki basın bölümüyle ikiye ayrılır.
-  desenler: ([["fenerbahce", "FENERBAHÇE"], ["fener", " FENER"], ["bahce", "BAHÇE "]] as const).map(([id, metin]) => ({
-    id, metin, renk: "sari", tabanSira: 9, bloklar: bloklar.filter((b) => b.desen === id).map((b) => b.id),
+  desenler: [...([["fenerbahce", "FENERBAHÇE"], ["fener", " FENER"], ["bahce", "BAHÇE "]] as const).map(([id, metin]) => ({
+    id, metin, renk: "sari" as const, tabanSira: 9, bloklar: bloklar.filter((b) => b.desen === id).map((b) => b.id),
   })),
+  // Tribün fotoğrafından: FENERBAHÇE yazısının altında iki logo, Güney Alt'ta SPOR TOTO.
+  { id: "adidas", metin: "adidas", renk: "sari" as const, tabanSira: 7, bloklar: ["maraton-alt-d", "maraton-alt-f"], kaliplar: ["adidas", "adidas"] },
+  { id: "spor-toto", metin: "SPOR TOTO", renk: "sari" as const, tabanSira: 7, bloklar: ["guney-alt-l", "guney-alt-m"], kaliplar: ["spor", "toto"] }],
   bloklar,
 };
 // Her sıra tek satırda: elle düzeltmesi ve git farkı okunaklı kalır.
@@ -136,16 +140,16 @@ const panoSirasi = (kenar: number, ad: string, adet: number, genislik: number, y
     };
   });
 };
-const URETILEN = new Set(["reklam-seridi", "flama", "afis", "skorbord", "kule", "stat-adi", "bayraklar"].map((a) => `/pano/${a}.webp`));
+const URETILEN = new Set(["reklam-seridi", "reklam-portalgrup", "afis", "skorbord", "kule", "stat-adi", "bayraklar"].map((a) => `/pano/${a}.webp`));
 const panolar: Pano[] = [
   // Kale arkasında uçtan uca tek şerit; önünde 2,2 m arayla koyu dikmeler.
   ...([[3, "guney"], [9, "kuzey"]] as const).flatMap(([kenar, ad]) =>
-    panoSirasi(kenar, `reklam-${ad}`, 1, 2 * TRIBUN.kisa - 1, 3.4, () => ({ gorsel: "/pano/reklam-seridi.webp", dikme: 2.2 }))),
-  // Şerit köşeyi dönüp kuleye kadar sürer; aynı görselin logolu parçalarını kullanır.
-  ...([[2, 0], [4, 0.625], [8, 0.625], [10, 0]] as const).flatMap(([kenar, u]) => {
+    panoSirasi(kenar, `reklam-${ad}`, 1, 2 * TRIBUN.kisa - 1, 3.4, () => ({ gorsel: "/pano/reklam-portalgrup.webp", dikme: 2.2 }))),
+  // Şerit köşeyi dönüp kuleye kadar sürer; aynı görselin logolu gözünü kullanır.
+  ...([[2, 0], [4, 0.5], [8, 0.5], [10, 0]] as const).flatMap(([kenar, u]) => {
     const h = halka(PANO_D);
     const boy = uzaklik(h[kenar], h[kenar + 1]) - 1;
-    return panoSirasi(kenar, `reklam-kose-${kenar}`, 1, boy, 3.4, () => ({ gorsel: "/pano/reklam-seridi.webp", dikme: 2.2, kesit: [u, u + 0.25] }));
+    return panoSirasi(kenar, `reklam-kose-${kenar}`, 1, boy, 3.4, () => ({ gorsel: "/pano/reklam-portalgrup.webp", dikme: 2.2, kesit: [u, u + 0.25] }));
   }),
   // Dört köşe kulesinde üstte afiş, altta skorbord: 46,8 m², 1790 × 1662 oranı (Türkgün, 16 Haziran 2025).
   ...[0, 1, 2, 3].flatMap((k) => {
@@ -154,12 +158,6 @@ const panolar: Pano[] = [
       id: `${ad}-${k + 1}`, sol: yuvarla([p[0], y, p[2]]), sag: yuvarla([q[0], y, q[2]]), yukseklik,
       gorsel: "/pano/kule.webp", kesit: [u, u + 0.5] as [number, number], aktif: true, dogrulandi: false,
     }));
-  }),
-  // Kuzey'de alt tribünün üst sıralarına serilen iki sarı-lacivert bayrak; oturanın göz hizasının altında.
-  ...[0.3, 0.7].map((t, i) => {
-    const [p, q] = tribunHatti(9, 7.6, KESIT.alt.y + (7.6 / KESIT.alt.derinlik) * KESIT.alt.basamak + 0.98);
-    const yari = 3 / uzaklik(p, q);
-    return { id: `flama-${i + 1}`, sol: yuvarla(ara(p, q, t - yari)), sag: yuvarla(ara(p, q, t + yari)), yukseklik: 4.4, egim: 8.1, gorsel: "/pano/bayraklar.webp", kesit: [0, 0.5] as [number, number], asili: true, aktif: true, dogrulandi: false };
   }),
   // Stat adı: Fenerium Alt E'nin üstünde, iki kapının arasında.
   { id: "stat-adi", sol: [-6.9, 11.15, -(TRIBUN.onZ + 16)] as Nokta, sag: [6.9, 11.15, -(TRIBUN.onZ + 16)] as Nokta, yukseklik: 0.95, gorsel: "/pano/stat-adi.webp", aktif: true, dogrulandi: false },
@@ -181,8 +179,8 @@ const led: LedVerisi = {
     return { ...p, aktif: e.aktif, ...(kendi && { gorsel: e.gorsel, kesit: e.kesit }) };
   }),
   icerikler: eskiLed?.icerikler ?? [
-    { id: "karsilama", gorsel: "/led/karsilama.webp", sure: 8 },
-    { id: "desen", gorsel: "/led/desen.webp", sure: 8 },
+    { id: "portalgrup", gorsel: "/led/portalgrup.webp", sure: 8 },
+    { id: "portalgrup-acik", gorsel: "/led/portalgrup-acik.webp", sure: 8 },
     { id: "sponsor-1", gorsel: null, sure: 8 },
   ],
 };

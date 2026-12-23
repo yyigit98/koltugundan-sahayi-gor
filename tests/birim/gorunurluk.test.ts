@@ -7,11 +7,12 @@ import { locaAgi } from "../../lib/loca.ts";
 import { sahaAyrintiAgi, tribunAyrintiAgi } from "../../lib/ayrinti.ts";
 import type { LedVerisi, Nokta, StadyumVerisi } from "../../lib/tipler.ts";
 import { catiAgi } from "../../lib/cati.ts";
-import { catiKirisAgi, etkinPanolar, ledKasaAgi, panoCerceveAgi, panoYuzleri, tribunAgi, ustYapiAgi } from "../../lib/yapi.ts";
+import { cepheAgi } from "../../lib/cephe.ts";
+import { catiKirisAgi, etkinPanolar, ledKasaAgi, panoCerceveAgi, tribunAgi, ustYapiAgi } from "../../lib/yapi.ts";
 
 const veri: StadyumVerisi = JSON.parse(readFileSync(new URL("../../data/bloklar.2026-27.json", import.meta.url), "utf8"));
 const led: LedVerisi = JSON.parse(readFileSync(new URL("../../data/led.json", import.meta.url), "utf8"));
-const aglar = [tribunAgi(veri.bloklar), ustYapiAgi(), catiAgi(), catiKirisAgi(), panoCerceveAgi(etkinPanolar(led.panolar)), ledKasaAgi(led.seritler), tribunAyrintiAgi(veri.bloklar), sahaAyrintiAgi(), locaAgi(), feneriumAgi(veri.bloklar), donanimAgi(veri.bloklar)].map((a) => a.konum);
+const aglar = [tribunAgi(veri.bloklar), ustYapiAgi(), cepheAgi(), catiAgi(), catiKirisAgi(), panoCerceveAgi(etkinPanolar(led.panolar)), ledKasaAgi(led.seritler), tribunAyrintiAgi(veri.bloklar), sahaAyrintiAgi(), locaAgi(), feneriumAgi(veri.bloklar), donanimAgi(veri.bloklar)].map((a) => a.konum);
 
 /** Möller-Trumbore: a'dan b'ye giden doğru parçası bir üçgene çarpıyor mu? */
 function engel(a: Nokta, b: Nokta): boolean {
@@ -60,20 +61,6 @@ test("saha kenarı panoları ilk sıradan taç ve kale çizgisini kapatmaz", () 
     if (engel(g, cizgi)) kapali.push(b.id);
   }
   assert.deepEqual(kapali, []);
-});
-
-test("tribüne serilen bayrak dışarı doğru yükselir ve altındaki koltuğun gözünü örtmez", () => {
-  const serili = led.panolar.filter((p) => p.egim);
-  assert.ok(serili.length > 0);
-  const { konum: k } = panoYuzleri(serili);
-  for (let i = 0; i < serili.length; i++) {
-    const [alt, ust] = [k.slice(i * 12, i * 12 + 3), k.slice(i * 12 + 9, i * 12 + 12)];
-    assert.ok(Math.abs(ust[0]) > Math.abs(alt[0]) && ust[1] > alt[1]);
-    for (const s of veri.bloklar.find((b) => b.id === "kuzey-alt-k")!.siralar) {
-      const t = (Math.abs(s.bas[0]) - Math.abs(alt[0])) / (Math.abs(ust[0]) - Math.abs(alt[0]));
-      if (t >= 0 && t <= 1) assert.ok(alt[1] + (ust[1] - alt[1]) * t < s.bas[1] + 1.15, `sıra ${s.no}`);
-    }
-  }
 });
 
 test("kulenin yanındaki koltuklar da iki ceza noktasını görür", () => {

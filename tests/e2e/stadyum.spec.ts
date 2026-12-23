@@ -81,7 +81,7 @@ test("ilk yük ve JavaScript bütçesi tutuyor", async ({ page }) => {
     return { tur, boy: brotliCompressSync(govde, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length };
   })()));
   // LED ve pano görselleri stadyum göründükten sonra istenir; hepsi sayılmalı.
-  const gorseller = Promise.all(["/led/", "/pano/stat-adi", "/pano/reklam-seridi", "/cati/", "/cevre/", "/models/cevre"].map((y) => page.waitForResponse((r) => r.url().includes(y))));
+  const gorseller = Promise.all(["/led/", "/pano/stat-adi", "/pano/reklam-portalgrup", "/cati/", "/cevre/", "/models/cevre"].map((y) => page.waitForResponse((r) => r.url().includes(y))));
   await page.goto("/stadyum");
   await hazir(page);
   await gorseller;
@@ -133,6 +133,8 @@ test("seçim yalnızca klavyeyle yapılır", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Çatı" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "LED" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Dış cephe" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Tribün")).toBeFocused();
   await page.keyboard.type("Mar");
@@ -340,6 +342,34 @@ test("tribün adları doğru kenarda durur, stadyum dönünce onlar da döner, t
   await durulsun(page);
   const donmus = await orta("maraton");
   expect(Math.abs(donmus[0] - m[0])).toBeGreaterThan(100);
+});
+
+test("dış cephe: girişler sokaktan açılır, bağlantı ve geri tuşu çalışır, cepheye tıklamak koltuk seçmez", async ({ page }, bilgi) => {
+  await page.goto("/stadyum/maraton-alt-e");
+  await hazir(page);
+  await page.getByRole("button", { name: "Dış cephe" }).click();
+  await expect(page).toHaveURL(/\?nokta=fenerium$/);
+  const nav = page.getByRole("navigation", { name: "Dış cephe noktaları" });
+  for (const [ad, id] of [["Kulüp girişi", "kulup-girisi"], ["Fenerium Maraton", "fenerium-maraton"], ["Güney cephe", "guney-cephe"]]) {
+    await nav.getByRole("button", { name: ad, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`nokta=${id}$`));
+    await expect(page.locator("[data-nokta]")).toContainText(ad);
+    await page.waitForTimeout(2000);
+    await durulsun(page);
+    await page.screenshot({ path: bilgi.outputPath(`${id}.png`) });
+    expect(await olcum(page, "cizim")).toBeLessThanOrEqual(100);
+    expect(await olcum(page, "ucgen")).toBeLessThanOrEqual(350_000);
+  }
+  const k = (await tuval(page).boundingBox())!;
+  await page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+  await expect(page).toHaveURL(/nokta=guney-cephe$/);
+  await page.goBack();
+  await expect(page.locator("[data-nokta]")).toContainText("Fenerium Maraton");
+  await page.reload();
+  await expect(page.locator("[data-nokta]")).toContainText("Fenerium Maraton");
+  await page.getByRole("button", { name: "Dış cephe" }).click();
+  await expect(page.locator("[data-nokta]")).toBeHidden();
+  await expect(page).not.toHaveURL(/nokta/);
 });
 
 test("1907 bölümü harfle seçilir", async ({ page }) => {

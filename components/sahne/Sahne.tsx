@@ -5,6 +5,7 @@ import { Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { GENEL_FOV } from "@/lib/kamera";
 import { adlariYerlestir } from "./AdYerleri";
+import { Cephe } from "./Cephe";
 import { Cevre } from "./Cevre";
 import { Etiketler } from "./Etiketler";
 import { Kamera } from "./Kamera";
@@ -81,7 +82,7 @@ function Asamali() {
       <Saha />
       {asama === SON_ASAMA && <Suspense fallback={null}><Gokyuzu /></Suspense>}
       {asama > 0 && <Tribun />}
-      {asama > 1 && <UstYapi />}
+      {asama > 1 && <><UstYapi /><Cephe /></>}
       {asama > 2 && <Cati />}
       {asama > 3 && <Koltuklar />}
       {asama > 4 && <Etiketler />}

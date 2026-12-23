@@ -16,7 +16,7 @@ export const KESIT = {
   loca1: { sira: 2, d: 17.2, y: 13.82, derinlik: 1.5, basamak: 0.45 },
   k1907: { sira: 4, d: 16.95, y: 13.82, derinlik: 0.85, basamak: 0.35 },
   ust: { sira: 28, d: 12.5, y: 17.3, derinlik: 0.7, basamak: 0.5 },
-  cephe: { d: 33.4, ust: 38.5 },
+  cephe: { d: 33.4 },
   /**
    * Hava fotoğrafından: açıklık tüm koltukları örter, ana kiriş çatı derinliğinin %58'inde.
    * `ortaD` membranın ikiye bölündüğü hat, `tepe` ana kirişlerin üst kotu.

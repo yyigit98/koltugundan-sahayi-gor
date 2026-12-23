@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { adresOku, adresYaz } from "../../lib/adres.ts";
-import { BLOKTA_HARF, desenDesteklenir, koltukRengi } from "../../lib/desen.ts";
+import { BLOKTA_HARF, desenDesteklenir, KALIPLAR, koltukRengi } from "../../lib/desen.ts";
 import { ATLAS, ekKoltuklar, etiketYuzleri, koltukEtiketleri, tribunEtiketleri } from "../../lib/ayrinti.ts";
 import { CATI_YAZILARI, catiAgi, catiYaziYuzleri, YAZI_GOZU } from "../../lib/cati.ts";
 import { grupYeri } from "../../lib/loca.ts";
@@ -81,8 +81,11 @@ test("koltuk 1 sahadan bakınca soldadır ve sıra sahaya bakar", () => {
 
 test("yazı bloklara sığar ve desteklenen harflerden oluşur", () => {
   for (const d of veri.desenler) {
-    assert.ok(desenDesteklenir(d.metin));
-    assert.equal([...d.metin].length, d.bloklar.length * BLOKTA_HARF);
+    if (d.kaliplar) assert.equal(d.kaliplar.length, d.bloklar.length);
+    else {
+      assert.ok(desenDesteklenir(d.metin));
+      assert.equal([...d.metin].length, d.bloklar.length * BLOKTA_HARF);
+    }
     // Harfler merdivene değmez: bloğun ilk ve son koltuğu hep zemin rengindedir.
     for (const b of d.bloklar.map((id) => bul(id)!)) for (const s of b.siralar) {
       for (const k of [s.ilkKoltuk, s.ilkKoltuk + s.adet - 1]) assert.equal(koltukRengi(b, d, s, k), b.renk);
@@ -91,7 +94,9 @@ test("yazı bloklara sığar ve desteklenen harflerden oluşur", () => {
       const b = bul(id)!;
       return b.siralar.reduce((t, s) => t + Array.from({ length: s.adet }, (_, i) => koltukRengi(b, d, s, s.ilkKoltuk + i)).filter((r) => r === d.renk).length, 0);
     });
-    assert.ok(sari.reduce((a, b) => a + b) > 300, d.id);
+    if (!d.kaliplar) assert.ok(sari.reduce((a, b) => a + b) > 300, d.id);
+    // Kalıp eksiksiz boyanır: ne merdivende ne de ilk ya da son sırada kesilir.
+    else assert.deepEqual(sari, d.kaliplar.map((k) => [...KALIPLAR[k].join("")].filter((c) => c === "1").length), d.id);
   }
 });
 

@@ -1,11 +1,13 @@
 import { create } from "zustand";
 import type { Secim } from "./tipler.ts";
 
-export type Mod = "genel" | "koltuk";
+/** `cephe`: sokaktan, `nokta` kimlikli yerden 360 derece bakış. */
+export type Mod = "genel" | "koltuk" | "cephe";
 
 type Durum = {
   secim: Secim | null;
   mod: Mod;
+  nokta: string | null;
   ledAcik: boolean;
   /** Genel görünümde çatı çizilsin mi; koltukta her zaman çizilir. */
   catiAcik: boolean;
@@ -20,6 +22,6 @@ type Durum = {
 };
 
 export const useDepo = create<Durum>((set) => ({
-  secim: null, ustunde: null, mod: "genel", ledAcik: true, catiAcik: true, durbun: false, hazir: false, kareAl: null,
+  secim: null, ustunde: null, mod: "genel", nokta: null, ledAcik: true, catiAcik: true, durbun: false, hazir: false, kareAl: null,
   ayarla: (d) => set(d),
 }));
