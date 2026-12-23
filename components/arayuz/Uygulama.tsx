@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SahneYukleyici } from "@/components/SahneYukleyici";
 import { adresOku } from "@/lib/adres";
 import { useDepo } from "@/lib/depo";
@@ -16,6 +16,14 @@ import { TribunAdlari } from "./TribunAdlari";
 
 const ILK_BLOK = "fenerium-ust-e";
 const SITE = "Koltuğundan sahayı gör";
+
+/** globals.css içindeki `genis` ve `yatay` ile aynı sınırlar. */
+const ekranOku = () =>
+  matchMedia("(min-width: 900px) and (min-height: 501px)").matches ? "genis" : matchMedia("(max-height: 500px) and (orientation: landscape)").matches ? "yatay" : "dik";
+const ekranAbone = (f: () => void) => {
+  addEventListener("resize", f);
+  return () => removeEventListener("resize", f);
+};
 
 type Secenek = [string | number, string];
 
@@ -65,6 +73,10 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   const [hata, setHata] = useState<string | null>(null);
   const [acik, setAcik] = useState(false);
   const [bildirim, setBildirim] = useState("");
+  const ekran = useSyncExternalStore(ekranAbone, ekranOku, () => "genis");
+  const genis = ekran === "genis";
+  // Sahneye bir kez dokunan hareketi öğrenmiştir; ipucu manzaranın önünden çekilir.
+  const [denendi, setDenendi] = useState({ genel: false, koltuk: false });
 
   // Adres çubuğu → durum: ilk açılış ve geri/ileri tuşları.
   useEffect(() => {
@@ -132,6 +144,24 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   const koltukGit = (k: number) =>
     k >= sira.ilkKoltuk && k < sira.ilkKoltuk + sira.adet ? () => sec({ ...secim, koltuk: k }) : null;
 
+  const sayacDisarida = ekran === "yatay" || (ekran === "dik" && koltukta);
+  const sayaclar = (
+    <>
+      <Sayac
+        ad="Sıra" deger={secim.sira} degis={(v) => sec(sinirla(blok, Number(v), secim.koltuk))}
+        secenekler={siralar.map((s) => [s.no, String(s.no)])}
+        eksiAd="Öndeki sıra" artiAd="Arkadaki sıra" eksi={siraGit(siraNo - 1)} arti={siraGit(siraNo + 1)}
+      />
+      <Sayac
+        ad="Koltuk" deger={secim.koltuk} degis={(v) => sec({ ...secim, koltuk: Number(v) })}
+        secenekler={loca
+          ? Array.from({ length: loca.grup.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
+          : Array.from({ length: sira.adet }, (_, i) => [sira.ilkKoltuk + i, String(sira.ilkKoltuk + i)])}
+        eksiAd="Önceki koltuk" artiAd="Sonraki koltuk" eksi={koltukGit(secim.koltuk - 1)} arti={koltukGit(secim.koltuk + 1)}
+      />
+    </>
+  );
+
   const paylas = async () => {
     git(secim, mod);
     const veri = { title: tamAd, url: location.href };
@@ -146,17 +176,19 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
     }
   };
 
-  const ikincil = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-[0.9375rem] font-semibold whitespace-nowrap text-lacivert transition-colors hover:bg-lacivert/8 disabled:opacity-40";
+  const ikincil = "flex min-h-11 min-w-15 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs genis:flex-row genis:gap-2 genis:text-[0.9375rem] font-semibold whitespace-nowrap text-lacivert transition-colors hover:bg-lacivert/8 disabled:opacity-40";
   const ustDugme = "min-h-11 rounded-lg bg-white/95 px-4 font-semibold shadow-sm hover:bg-white aria-pressed:bg-lacivert aria-pressed:text-white";
 
   return (
-    <main className="uygulama">
-      <header className="px-4 py-3 [grid-area:baslik] min-[900px]:px-6 min-[900px]:pt-7 min-[900px]:pb-4">
-        <h1 className="text-xl leading-tight font-extrabold tracking-tight min-[900px]:text-[2rem] min-[900px]:leading-[1.05]">{baslikBlok}</h1>
-        <p className="mt-2 hidden text-soluk min-[900px]:block">Bir koltuk seç, sahayı oradan gör.</p>
+    <main className="uygulama" data-mod={mod}>
+      <header className="px-4 py-3 [grid-area:baslik] genis:px-6 genis:pt-7 genis:pb-4">
+        <h1 className="text-xl leading-tight font-extrabold tracking-tight genis:text-[2rem] genis:leading-[1.05]">{baslikBlok}</h1>
+        <p className="mt-2 hidden text-soluk genis:block">Bir koltuk seç, sahayı oradan gör.</p>
       </header>
 
-      <section aria-label="3B stadyum" className="relative min-h-0 overflow-hidden bg-[#c3d3e4] [grid-area:sahne]">
+      <section aria-label="3B stadyum" className="relative min-h-0 overflow-hidden bg-[#c3d3e4] [grid-area:sahne]"
+        onPointerDown={(e) => { if ((e.target as Element).tagName === "CANVAS" && !denendi[mod]) setDenendi({ ...denendi, [mod]: true }); }}
+      >
         <SahneYukleyici />
         <Ipucu />
         {hazir && (
@@ -171,16 +203,19 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
               )}
               <button className={ustDugme} aria-pressed={ledAcik} onClick={() => ayarla({ ledAcik: !ledAcik })}>LED</button>
             </div>
-            <p className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-md bg-gece/80 px-3 py-1.5 text-sm text-white">
+            {!(denendi[mod] && (!koltukta || blok.dogrulandi)) && <p className={`pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)] rounded-md bg-gece/80 px-3 py-1.5 text-sm text-white ${koltukta ? "bottom-3" : "bottom-8 genis:bottom-3"}`}>
               {koltukta ? (
-                <>Çevreye bakmak için sürükle{!blok.dogrulandi && " · Yaklaşık manzara"}</>
+                <>
+                  {!denendi.koltuk && <>Çevreye bakmak için sürükle{!blok.dogrulandi && " · "}</>}
+                  {!blok.dogrulandi && "Yaklaşık manzara"}
+                </>
               ) : (
                 <>
                   <span className="pointer-coarse:hidden">Döndürmek için sürükle, yakınlaşmak için tekerleği çevir</span>
                   <span className="hidden pointer-coarse:inline">Tek parmakla döndür, iki parmakla yakınlaş</span>
                 </>
               )}
-            </p>
+            </p>}
             {!koltukta && (
               <a href="https://www.openstreetmap.org/copyright" tabIndex={-1} className="absolute right-2 bottom-1 rounded bg-white/75 px-1.5 text-xs text-gece/80 hover:underline">
                 © OpenStreetMap
@@ -188,19 +223,21 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
             )}
           </>
         )}
+        {/* Telefonda açık menünün dışına dokunmak menüyü kapatır, koltuk seçmez. */}
+        {acik && <button aria-hidden tabIndex={-1} className="absolute inset-0 z-10 bg-gece/25 genis:hidden" onClick={() => setAcik(false)} />}
       </section>
 
       <aside aria-label="Koltuk seçimi" className="relative z-10 flex min-h-0 flex-col bg-zemin [grid-area:panel]">
         <button
-          className="flex min-h-12 items-center justify-between gap-3 bg-lacivert px-4 text-left font-bold text-white min-[900px]:hidden"
+          className="flex min-h-12 items-center justify-between gap-3 bg-lacivert px-4 text-left font-bold text-white genis:hidden"
           aria-expanded={acik} aria-controls="secim-govde" onClick={() => setAcik(!acik)}
         >
-          <span className="truncate">{tamAd}</span>
+          <span className="truncate">{!sayacDisarida ? tamAd : loca ? `${ad}, no ${loca.no}` : ad}</span>
           <span className="shrink-0 text-sari">{acik ? "Kapat" : "Değiştir"}</span>
         </button>
 
         <div id="secim-govde" className="govde bg-zemin" data-acik={acik}>
-          <div className="space-y-4 p-4 min-[900px]:px-6">
+          <div className="space-y-4 p-4 genis:px-6">
             {hata && <p role="alert" className="rounded-lg bg-[#fff0b8] px-4 py-3 font-medium text-gece">{hata}</p>}
             <div className="grid grid-cols-2 gap-2">
               <div className="col-span-2">
@@ -218,18 +255,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
                   secenekler={bloklar.filter((b) => b.tribun === blok.tribun && b.kat === blok.kat).map((b) => [b.id, b.harf])}
                 />
               )}
-              <Sayac
-                ad="Sıra" deger={secim.sira} degis={(v) => sec(sinirla(blok, Number(v), secim.koltuk))}
-                secenekler={siralar.map((s) => [s.no, String(s.no)])}
-                eksiAd="Öndeki sıra" artiAd="Arkadaki sıra" eksi={siraGit(siraNo - 1)} arti={siraGit(siraNo + 1)}
-              />
-              <Sayac
-                ad="Koltuk" deger={secim.koltuk} degis={(v) => sec({ ...secim, koltuk: Number(v) })}
-                secenekler={loca
-                  ? Array.from({ length: loca.grup.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
-                  : Array.from({ length: sira.adet }, (_, i) => [sira.ilkKoltuk + i, String(sira.ilkKoltuk + i)])}
-                eksiAd="Önceki koltuk" artiAd="Sonraki koltuk" eksi={koltukGit(secim.koltuk - 1)} arti={koltukGit(secim.koltuk + 1)}
-              />
+              {!sayacDisarida && sayaclar}
             </div>
             <div className="rounded-2xl bg-white p-3">
               <MiniPlan secili={blok.id} sec={blokSec} />
@@ -252,19 +278,21 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-2 gap-y-1 border-t border-cizgi bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[900px]:px-6 min-[900px]:pt-4 min-[900px]:pb-3">
+        {/* Telefonda sıra ve koltuk, manzara görünürken buradan değişir. */}
+        {sayacDisarida && <div className="grid grid-cols-2 gap-2 px-3 py-2 yatay:grid-cols-1">{sayaclar}</div>}
+        <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-1 border-t border-cizgi bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] yatay:mt-auto yatay:grid-cols-2 yatay:py-2 genis:grid-cols-2 genis:px-6 genis:pt-4 genis:pb-3">
           <button
-            className="col-span-2 min-h-13 rounded-xl bg-sari px-4 text-lg font-bold transition-colors hover:bg-[#ffdc4d] active:bg-[#f5c600]"
+            className="min-h-13 rounded-xl bg-sari px-3 text-lg yatay:col-span-2 yatay:min-h-11 genis:col-span-2 font-bold transition-colors hover:bg-[#ffdc4d] active:bg-[#f5c600]"
             onClick={() => { setAcik(false); sec(secim, koltukta ? "genel" : "koltuk"); }}
           >
-            {koltukta ? "Stadyumun tamamına dön" : "Bu koltuktan gör"}
+            {!koltukta ? "Bu koltuktan gör" : genis ? "Stadyumun tamamına dön" : "Stadyuma dön"}
           </button>
-          <button className={ikincil} onClick={paylas}><Simge d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1" />Bağlantıyı paylaş</button>
+          <button className={ikincil} onClick={paylas}><Simge d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1" />{genis ? "Bağlantıyı paylaş" : "Paylaş"}</button>
           <button
             className={ikincil} disabled={!hazir}
             onClick={async () => (await import("@/lib/kart")).kartIndir(tamAd, `Yaklaşık manzara · Saha merkezine ${Math.round(olcu.uzaklik)} m`, `${secim.blok}-${secim.sira}-${secim.koltuk}.png`)}
           >
-            <Simge d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />Görseli indir
+            <Simge d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />{genis ? "Görseli indir" : "Görsel"}
           </button>
         </div>
       </aside>

@@ -4,18 +4,24 @@ import { expect, type Page, test } from "@playwright/test";
 const tuval = (p: Page) => p.locator("canvas");
 const olcum = (p: Page, ad: string) => tuval(p).getAttribute(`data-${ad}`).then(Number);
 
+/** GPU'suz makinede tek kare saniyeler sürebilir; beklemeler ona göre uzar, sınırlar değişmez. */
+const YAVAS = !!process.env.CI;
+
 async function hazir(p: Page) {
-  await expect(p.getByText("Stadyum kuruluyor…")).toBeHidden({ timeout: 40_000 });
+  await expect(p.getByText("Stadyum kuruluyor…")).toBeHidden({ timeout: YAVAS ? 120_000 : 40_000 });
 }
 /** Kamera geçişi ve LED yüklemesi bitene, yani yeni kare gelmeyene kadar bekler. */
 async function durulsun(p: Page) {
+  await p.waitForLoadState("networkidle");
   let onceki = -1;
+  let ayni = 0;
+  // LED 8 saniyede bir kare çizdirir; bekleme penceresi ondan kısa kalmalı.
   await expect.poll(async () => {
     const k = await olcum(p, "kare");
-    const ayni = k === onceki;
+    ayni = k === onceki ? ayni + 1 : 0;
     onceki = k;
     return ayni;
-  }, { intervals: [1200], timeout: 40_000 }).toBe(true);
+  }, { intervals: [YAVAS ? 2500 : 1200], timeout: YAVAS ? 120_000 : 40_000 }).toBeGreaterThanOrEqual(YAVAS ? 2 : 1);
 }
 
 for (const [ad, width, height] of [["telefon", 375, 812], ["tablet", 768, 1024], ["masaustu", 1440, 900]] as const) {
@@ -54,7 +60,7 @@ for (const [ad, width, height] of [["telefon", 375, 812], ["tablet", 768, 1024],
     expect(await olcum(page, "cizim")).toBeLessThanOrEqual(100);
 
     await page.getByRole("button", { name: "Bu koltuktan gör" }).click();
-    await expect(page.getByRole("button", { name: "Stadyumun tamamına dön" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Stadyum.* dön$/ })).toBeVisible();
     await page.waitForTimeout(1500);
     await durulsun(page);
     await page.screenshot({ path: bilgi.outputPath(`${ad}-koltuk.png`) });
@@ -99,11 +105,11 @@ test("bağlantı aynı koltuğu açar, geri tuşu önceki görünüme döner", a
   await expect(page).toHaveTitle(/Maraton Alt E, sıra 12, koltuk 7/);
   await page.getByRole("button", { name: "Sonraki koltuk" }).click();
   await expect(page).toHaveURL(/koltuk=8/);
-  await page.getByRole("button", { name: "Stadyumun tamamına dön" }).click();
+  await page.getByRole("button", { name: /^Stadyum.* dön$/ }).click();
   await expect(page).toHaveURL(/maraton-alt-e$/);
   await page.goBack();
   await expect(page).toHaveURL(/sira=12&koltuk=8/);
-  await expect(page.getByRole("button", { name: "Stadyumun tamamına dön" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Stadyum.* dön$/ })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Koltuk", { exact: true })).toHaveValue("8");
 });
@@ -307,7 +313,7 @@ test("oturunca plaka koltuğu gösterir, bakış konisi sürükleyince döner, g
   expect(await aci()).toBeLessThan(-15);
   await page.getByRole("button", { name: "Sonraki koltuk" }).click();
   await expect(plaka.locator("dd")).toHaveText(["E", "12", "17"]);
-  await page.getByRole("button", { name: "Stadyumun tamamına dön" }).click();
+  await page.getByRole("button", { name: /^Stadyum.* dön$/ }).click();
   await expect(plaka).toBeHidden();
 });
 
@@ -359,4 +365,35 @@ test("ekran kartı bağlantısı kopup gelince sahne yeniden çizilir", async ({
   await expect.poll(() => olcum(page, "kare")).not.toBe(once);
   await durulsun(page);
   expect(await olcum(page, "ucgen")).toBeGreaterThan(100_000);
+});
+
+test("dik telefonda sıra ve koltuk, menü açılmadan manzara görünürken değişir", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/stadyum/maraton-alt-e?sira=12&koltuk=16");
+  await hazir(page);
+  await page.getByRole("button", { name: "Sonraki koltuk" }).click();
+  await page.getByRole("button", { name: "Arkadaki sıra" }).click();
+  await expect(page).toHaveURL(/sira=13&koltuk=17/);
+  await expect(page.getByLabel("Tribün")).toBeHidden();
+  expect((await tuval(page).boundingBox())!.height).toBeGreaterThan(640 * 0.5);
+
+  // Açık menünün dışına dokunmak yalnızca menüyü kapatır.
+  await page.getByRole("button", { name: "Değiştir" }).click();
+  await expect(page.getByLabel("Tribün")).toBeVisible();
+  await page.mouse.click(180, 20);
+  await expect(page.getByLabel("Tribün")).toBeHidden();
+  await expect(page).toHaveURL(/maraton-alt-e\?sira=13&koltuk=17/);
+});
+
+test("yan çevrilmiş telefonda sahne ekranın çoğunu kaplar, menü ve düğmeler sığar", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 320 });
+  await page.goto("/stadyum");
+  await hazir(page);
+  const kutu = (await tuval(page).boundingBox())!;
+  expect(kutu.height).toBe(320);
+  expect(kutu.width).toBeGreaterThan(740 * 0.6);
+  for (const ad of ["Bu koltuktan gör", "Paylaş", "Görsel", "Sonraki koltuk"]) await expect(page.getByRole("button", { name: ad })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Değiştir" }).click();
+  await page.getByLabel("Tribün").selectOption("kuzey");
+  await expect(page).toHaveURL(/\/stadyum\/kuzey-/);
 });

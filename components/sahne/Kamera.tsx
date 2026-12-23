@@ -84,9 +84,11 @@ export function Kamera() {
 
     gecis.current = null;
     const koltukta = oncekiKoltuk.current;
-    d.uzaklik = koltukta ? [0, 1] : [60, Math.max(420, g.konum.length() * 1.3)];
+    d.uzaklik = koltukta ? [0, 1] : [0, Math.max(420, g.konum.length() * 1.3)];
+    d.disari = koltukta ? 0 : 150;
     d.egim = koltukta ? [0.3, Math.PI - 0.5] : [0.05, Math.PI / 2 - 0.05];
-    d.yakinlasma = !koltukta;
+    // Koltukta yakınlaşmak yerinden kalkmak değil, dürbünle bakmaktır: yalnızca görüş açısı daralır.
+    d.fov = koltukta ? [20, Math.max(58, g.fov)] : null;
     d.hiz = koltukta ? -0.35 : 0.6;
     if (koltukta) d.hedef.copy(g.konum).add(bakis.sub(g.konum).normalize().multiplyScalar(ON));
     else d.hedef.copy(g.bakis);

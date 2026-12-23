@@ -30,7 +30,7 @@ export function Tiklama() {
   // Başladığı yere dönen sürükleme de sayılsın diye en uzak nokta tutulur.
   useEffect(() => {
     let x = 0, y = 0;
-    const bas = (e: PointerEvent) => { [x, y] = [e.clientX, e.clientY]; yol.current = 0; };
+    const bas = (e: PointerEvent) => { [x, y] = [e.clientX, e.clientY]; yol.current = e.isPrimary ? 0 : 99; };
     const oynat = (e: PointerEvent) => { yol.current = Math.max(yol.current, Math.hypot(e.clientX - x, e.clientY - y)); };
     tuval.addEventListener("pointerdown", bas);
     const cik = () => ustundeAyarla(null);

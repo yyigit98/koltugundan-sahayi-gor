@@ -27,13 +27,13 @@ export function Plaka({ blok, secim }: { blok: Blok; secim: Secim }) {
         <dl className="mt-1 flex gap-3">
           {gozler.map(([ad, deger]) => (
             <div key={ad}>
-              <dd className="text-2xl leading-none font-extrabold tabular-nums min-[900px]:text-4xl">{deger}</dd>
+              <dd className="text-2xl leading-none font-extrabold tabular-nums genis:text-4xl">{deger}</dd>
               <dt className="mt-0.5 text-xs">{ad}</dt>
             </div>
           ))}
         </dl>
       </div>
-      <svg viewBox="-112 -94 224 188" className="hidden w-28 bg-gece min-[900px]:block">
+      <svg viewBox="-112 -94 224 188" className="hidden w-28 bg-gece genis:block">
         <rect x={-98} y={-80} width={196} height={160} rx={34} fill="none" stroke="#fff" strokeOpacity={0.3} strokeWidth={3} />
         <rect x={-SAHA.boy / 2} y={-SAHA.en / 2} width={SAHA.boy} height={SAHA.en} fill="#4b9a46" />
         <path d={`M0 ${-SAHA.en / 2}V${SAHA.en / 2}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={2} />

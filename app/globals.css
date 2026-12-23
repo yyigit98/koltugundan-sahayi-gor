@@ -10,7 +10,15 @@
   --color-soluk: #4d5b75;
 }
 
-html, body { height: 100%; }
+/* genis: masaüstü ve tablet. yatay: yan çevrilmiş telefon. İkisi de değilse dik telefon. */
+@custom-variant genis (@media (min-width: 900px) and (min-height: 501px));
+@custom-variant yatay (@media (max-height: 500px) and (orientation: landscape));
+
+html, body { height: 100%; overscroll-behavior: none; }
+/* Art arda dokununca sayfa yakınlaşmasın, basılı tutunca yazı seçilmesin. */
+button, select, a { touch-action: manipulation; }
+button, canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { -webkit-tap-highlight-color: transparent; }
 body { background: var(--color-zemin); color: var(--color-gece); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; }
 
@@ -24,7 +32,16 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
   position: absolute; inset: auto 0 100%; max-height: 58dvh; overflow-y: auto;
   border-radius: 14px 14px 0 0; box-shadow: 0 -12px 32px rgb(8 21 54 / .22);
 }
-@media (min-width: 900px) {
+/* Telefonda koltuktayken başlık yalnızca ekran okuyucuya kalır; aynı bilgi plakada ve çubukta var. */
+@media (max-width: 899px), (max-height: 500px) {
+  .uygulama[data-mod="koltuk"] > header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .uygulama { grid-template: "sahne panel" minmax(0, 1fr) / minmax(0, 1fr) 270px; }
+  .uygulama > header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .govde { inset: 3rem 0 0; max-height: none; border-radius: 0; box-shadow: none; z-index: 1; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
   .uygulama { grid-template: "baslik sahne" auto "panel sahne" minmax(0, 1fr) / 372px minmax(0, 1fr); }
   .govde, .govde[data-acik="false"] {
     display: block; position: static; flex: 1; max-height: none; border-radius: 0; box-shadow: none;

@@ -23,6 +23,15 @@ export async function kartIndir(baslik: string, alt: string, dosya: string) {
   c.fillText(alt, 56, Y - 34);
   const veri = await new Promise<Blob | null>((tamam) => t.toBlob(tamam, "image/png"));
   if (!veri) return;
+  // Telefonda paylaşım menüsü açılır: "Görüntüyü kaydet" ile doğrudan fotoğraflara gider.
+  const resim = new File([veri], dosya, { type: "image/png" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [resim] })) {
+    try {
+      return await navigator.share({ files: [resim] });
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+    }
+  }
   const url = URL.createObjectURL(veri);
   const a = Object.assign(document.createElement("a"), { href: url, download: dosya });
   a.click();

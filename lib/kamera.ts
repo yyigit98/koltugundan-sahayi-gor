@@ -11,11 +11,11 @@ export const CEVRE = [
 
 /**
  * Genel görünüm kamerası: stadyumun tamamı ekrana sığana kadar uzaklaşır.
- * Dikey ekranda stadyumun uzun ekseni de dikey durur, böylece daha büyük görünür.
+ * Her ekranda plandaki gibi Maraton üstte, Fenerium altta durur.
  */
 export function genelKamera(oran: number): Nokta {
   const dikey = oran < 0.8;
-  const yatayAci = (dikey ? 72 : 180) * (Math.PI / 180);
+  const yatayAci = Math.PI;
   const egim = (dikey ? 54 : 46) * (Math.PI / 180);
   const yon: Nokta = [
     Math.cos(egim) * Math.sin(yatayAci), Math.sin(egim), Math.cos(egim) * Math.cos(yatayAci),
