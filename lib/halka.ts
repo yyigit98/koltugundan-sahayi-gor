@@ -14,6 +14,7 @@ export const KESIT = {
   loca: { d: 16.2, y: 9.9, led: 13.0, tavan: 16.5 },
   loca2: { sira: 2, d: 17.2, y: 10.35, derinlik: 1.5, basamak: 0.45 },
   loca1: { sira: 2, d: 17.2, y: 13.82, derinlik: 1.5, basamak: 0.45 },
+  k1907: { sira: 4, d: 16.95, y: 13.82, derinlik: 0.85, basamak: 0.35 },
   ust: { sira: 28, d: 12.5, y: 17.3, derinlik: 0.7, basamak: 0.5 },
   cephe: { d: 33.4, ust: 38.5 },
   /**

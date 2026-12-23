@@ -270,9 +270,9 @@
     },
     {
       "id": "stat-adi",
-      "sol": [-17, 16.78, -60.38],
-      "sag": [17, 16.78, -60.38],
-      "yukseklik": 0.9,
+      "sol": [-6.9, 11.15, -64.5],
+      "sag": [6.9, 11.15, -64.5],
+      "yukseklik": 0.95,
       "gorsel": "/pano/stat-adi.webp",
       "aktif": true,
       "dogrulandi": false

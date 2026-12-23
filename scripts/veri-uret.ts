@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ara, duzKenar, GIRIS, halka, KALE_UST_SIRA, KESIT, KOLTUK_ARALIGI, KOSE_ACIKLIGI, MERDIVEN, SAHA, TRIBUN, tribunHatti, uzaklik } from "../lib/halka.ts";
-import { LOCA } from "../lib/loca.ts";
+import { GRUP } from "../lib/loca.ts";
 import { kuleYuzu } from "../lib/yapi.ts";
 import type { Blok, Kat, LedVerisi, Nokta, Pano, Sira, StadyumVerisi, Tribun } from "../lib/tipler.ts";
 
@@ -31,18 +31,17 @@ const eski = new Map((oku<StadyumVerisi>(BLOKLAR)?.bloklar ?? []).map((b) => [b.
 const bloklar: Blok[] = [];
 
 for (const [tribun, parcalar] of TRIBUNLER) {
-  for (const kat of ["alt", "loca2", "loca1", "ust"] as Kat[]) {
-    const loca = kat === "loca1" || kat === "loca2";
-    // Fenerium'un orta katı (Protokol, 1907) doğrulanana kadar seçilemez.
-    if (loca && tribun !== "maraton") continue;
+  for (const kat of ["alt", "loca2", "loca1", "k1907", "ust"] as Kat[]) {
+    const loca = kat !== "alt" && kat !== "ust";
+    if (loca && tribun !== (kat === "k1907" ? "fenerium" : "maraton")) continue;
     const kaleArkasi = tribun === "guney" || tribun === "kuzey";
     const olcu = KESIT[kat];
     let harfNo = kaleArkasi && kat === "alt" ? 8 : 0;
-    for (const { kenar, adim, blok: blokSayisi } of loca ? [{ kenar: 0, adim: 1, blok: 1 }] : parcalar(kat)) {
+    for (const { kenar, adim, blok: blokSayisi } of loca ? [{ kenar: parcalar(kat)[0].kenar, adim: 1, blok: 1 }] : parcalar(kat)) {
       const kose = !duzKenar(kenar);
       for (let b = 0; b < blokSayisi; b++) {
         const harf = loca ? "" : String.fromCharCode(65 + harfNo++);
-        const id = loca ? `${tribun}-loca-${kat.slice(-1)}` : `${tribun}-${kat}-${harf.toLowerCase()}`;
+        const id = loca ? `${tribun}-${kat === "k1907" ? "1907" : `loca-${kat.slice(-1)}`}` : `${tribun}-${kat}-${harf.toLowerCase()}`;
         const siralar: Sira[] = [];
         for (let s = kose && kat === "alt" ? KOSE_ACIKLIGI.sira : 0; s < (kaleArkasi && kat === "ust" ? KALE_UST_SIRA : olcu.sira); s++) {
           const [d, y] = [olcu.d + s * olcu.derinlik, olcu.y + s * olcu.basamak];
@@ -52,12 +51,12 @@ for (const [tribun, parcalar] of TRIBUNLER) {
           const [p, q] = !kose ? tribunHatti(kenar, d, y) : adim === 1 ? [h[kenar], h[(kenar + 1) % 12]] : uclar(kenar - 1, kenar + 2);
           const boy = uzaklik(p, q);
           if (loca) {
-            const n = LOCA[kat];
-            const bosluk = yuvarla([boy / n - LOCA.koltuk * 0.52, 0, 0])[0];
-            const yari = (n * LOCA.koltuk * 0.52 + (n - 1) * bosluk) / 2 / boy;
+            const { adet: n, koltuk, aralik } = GRUP[kat];
+            const bosluk = yuvarla([boy / n - koltuk * aralik, 0, 0])[0];
+            const yari = (n * koltuk * aralik + (n - 1) * bosluk) / 2 / boy;
             siralar.push({
-              no: s + 1, bas: yuvarla(ara(p, q, 0.5 - yari)), son: yuvarla(ara(p, q, 0.5 + yari)), ilkKoltuk: 1, adet: n * LOCA.koltuk,
-              bosluklar: Array.from({ length: n - 1 }, (_, i) => ({ sonra: (i + 1) * LOCA.koltuk, genislik: bosluk })),
+              no: s + 1, bas: yuvarla(ara(p, q, 0.5 - yari)), son: yuvarla(ara(p, q, 0.5 + yari)), ilkKoltuk: 1, adet: n * koltuk,
+              bosluklar: Array.from({ length: n - 1 }, (_, i) => ({ sonra: (i + 1) * koltuk, genislik: bosluk })),
             });
             continue;
           }
@@ -74,9 +73,9 @@ for (const [tribun, parcalar] of TRIBUNLER) {
             no: s + 1,
             bas: yuvarla(ara(p, q, orta - yari + (solKes * aralik) / boy)),
             son: yuvarla(ara(p, q, orta + yari - (sagKes * aralik) / boy)),
-            ilkKoltuk: 1 + solKes,
-            adet: sutun - solKes - sagKes,
-            bosluklar: [],
+            ilkKoltuk: 1,
+            // Fenerium Alt E'yi tünelin üstünden çıkan orta merdiven ikiye böler.
+            ...(id === "fenerium-alt-e" ? { adet: sutun - 2, bosluklar: [{ sonra: sutun / 2 - 1, genislik: 2 * aralik }] } : { adet: sutun - solKes - sagKes, bosluklar: [] }),
           });
         }
         const yeni: Blok = {
@@ -162,11 +161,8 @@ const panolar: Pano[] = [
     const yari = 3 / uzaklik(p, q);
     return { id: `flama-${i + 1}`, sol: yuvarla(ara(p, q, t - yari)), sag: yuvarla(ara(p, q, t + yari)), yukseklik: 4.4, egim: 8.1, gorsel: "/pano/bayraklar.webp", kesit: [0, 0.5] as [number, number], asili: true, aktif: true, dogrulandi: false };
   }),
-  // Fenerium Üst'ün alnında stat adı.
-  ...panoSirasi(6, "stat-adi", 1, 34, 0.9, () => ({ gorsel: "/pano/stat-adi.webp" })).map((p) => {
-    const kaydir = (n: Nokta): Nokta => [n[0], KESIT.loca.tavan + 0.28, -(TRIBUN.onZ + KESIT.ust.d - 0.62)];
-    return { ...p, sol: yuvarla(kaydir(p.sol)), sag: yuvarla(kaydir(p.sag)) };
-  }),
+  // Stat adı: Fenerium Alt E'nin üstünde, iki kapının arasında.
+  { id: "stat-adi", sol: [-6.9, 11.15, -(TRIBUN.onZ + 16)] as Nokta, sag: [6.9, 11.15, -(TRIBUN.onZ + 16)] as Nokta, yukseklik: 0.95, gorsel: "/pano/stat-adi.webp", aktif: true, dogrulandi: false },
   // Kale arkası panolarının üstünde bayraklar.
   ...([[3, "guney"], [9, "kuzey"]] as const).flatMap(([kenar, ad]) =>
     panoSirasi(kenar, `bayrak-${ad}`, 9, 2.1, 1.4, (i) => ({ gorsel: "/pano/bayraklar.webp", kesit: i === 4 ? [0.5, 1] : [0, 0.5], bayrak: true })).map((p) => ({

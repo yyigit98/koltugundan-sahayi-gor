@@ -1,16 +1,16 @@
 "use client";
-import { createRoot, events, extend, type ReconcilerRoot, type RenderProps } from "@react-three/fiber";
+import { createRoot, events, extend, invalidate, type ReconcilerRoot, type RenderProps } from "@react-three/fiber";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   CircleGeometry, Color, ConeGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry,
 } from "three";
 
 // Fiber'ın hazır <Canvas> bileşeni Three.js'in tamamını pakete alır. Burada yalnızca
 // JSX'te kullanılan sınıflar kayıtlı; yeni bir etiket kullanınca bu listeye ekle.
 extend({
   CircleGeometry, Color, ConeGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry,
 });
 
 type Ayar = Omit<RenderProps<HTMLCanvasElement>, "size" | "events">;
@@ -46,6 +46,8 @@ export function Tuval({ ayar, children }: { ayar: Ayar; children: ReactNode }) {
         setHata(e);
       }
     };
+    // Telefon arka plandaki sekmenin ekran kartı belleğini alabilir. Geri gelince yeniden çizilir.
+    tuval.addEventListener("webglcontextrestored", () => invalidate());
     const izle = new ResizeObserver(ciz);
     izle.observe(kutu);
     return () => {

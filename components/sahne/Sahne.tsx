@@ -5,17 +5,20 @@ import { Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { GENEL_FOV } from "@/lib/kamera";
 import { adlariYerlestir } from "./AdYerleri";
+import { Cevre } from "./Cevre";
 import { Etiketler } from "./Etiketler";
 import { Kamera } from "./Kamera";
 import { Koltuklar } from "./Koltuklar";
 import { Led } from "./Led";
 import { Panolar } from "./Panolar";
-import { Saha } from "./Saha";
+import { GUNES, Saha } from "./Saha";
+import { Gokyuzu } from "./Gokyuzu";
 import { Isaret, Tiklama, Vurgu } from "./Tiklama";
 import { Tuval } from "./Tuval";
 import { Cati, Tribun, UstYapi } from "./Yapi";
 
 const bakis = new Vector3();
+/** Genel görünümün düz arka planı; koltukta üstünü bulutlu gökyüzü örter. */
 const GOKYUZU = "#c3d3e4";
 
 /** İlk kareyi bildirir, ölçümleri tuvale yazar, paylaşım için kare verir. */
@@ -76,12 +79,13 @@ function Asamali() {
     <>
       <Kamera />
       <Saha />
+      {asama === SON_ASAMA && <Suspense fallback={null}><Gokyuzu /></Suspense>}
       {asama > 0 && <Tribun />}
       {asama > 1 && <UstYapi />}
       {asama > 2 && <Cati />}
       {asama > 3 && <Koltuklar />}
       {asama > 4 && <Etiketler />}
-      {asama > 5 && <><Led /><Panolar /><Tiklama /><Isaret /><Vurgu /></>}
+      {asama > 5 && <><Cevre /><Led /><Panolar /><Tiklama /><Isaret /><Vurgu /></>}
       <Gozlem kuruldu={asama === SON_ASAMA} />
     </>
   );
@@ -100,7 +104,7 @@ export default function Sahne() {
       <color attach="background" args={[GOKYUZU]} />
       <fog attach="fog" args={[GOKYUZU, 450, 1100]} />
       <hemisphereLight args={["#ffffff", "#a6afb9", 2.1]} />
-      <directionalLight position={[-90, 160, -60]} intensity={1.6} />
+      <directionalLight position={GUNES} intensity={1.6} />
       <Suspense fallback={null}>
         <Asamali />
       </Suspense>

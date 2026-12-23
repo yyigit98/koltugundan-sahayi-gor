@@ -6,7 +6,7 @@ import { adresOku } from "@/lib/adres";
 import { useDepo } from "@/lib/depo";
 import { git } from "@/lib/gezinme";
 import { blokAdedi, manzaraOlcusu, sinirla, siraBul, varsayilanSecim } from "@/lib/koltuk";
-import { LOCA, locaKoltugu, locaMi, locaSayisi, locaYeri } from "@/lib/loca";
+import { grupYeri } from "@/lib/loca";
 import type { Kat, Secim, Tribun } from "@/lib/tipler";
 import { blokAdi, blokBul, bloklar, blokTanimi, KAT_ADI, koltukAdi, TRIBUN_SECENEGI } from "@/lib/veri";
 import { Ipucu } from "./Ipucu";
@@ -72,7 +72,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   const ad = blokAdi(blok);
   const tamAd = koltukAdi(blok, secim);
   const manzara = `${blokTanimi(blok)} manzarası`;
-  const loca = locaMi(blok) ? locaYeri(blok, secim) : null;
+  const loca = grupYeri(blok, secim);
   const baslikBlok = depoSecimi || baslangicBlok ? manzara : SITE;
 
   useEffect(() => {
@@ -162,6 +162,11 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
                 </>
               )}
             </p>
+            {!koltukta && (
+              <a href="https://www.openstreetmap.org/copyright" tabIndex={-1} className="absolute right-2 bottom-1 rounded bg-white/75 px-1.5 text-xs text-gece/80 hover:underline">
+                © OpenStreetMap
+              </a>
+            )}
           </>
         )}
       </section>
@@ -186,8 +191,8 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
               <div className="grid grid-cols-3 text-sari">
                 {loca ? (
                   <Secici
-                    buyuk ad="Loca" deger={loca.no} degis={(v) => sec({ ...secim, koltuk: locaKoltugu(blok, Number(v), loca.koltuk) })}
-                    secenekler={Array.from({ length: locaSayisi(blok) }, (_, i) => loca.no - ((loca.no - 1) % 100) + i).map((n) => [n, String(n)])}
+                    buyuk ad={loca.grup.etiket} deger={loca.x} degis={(v) => sec({ ...secim, koltuk: Number(v) * loca.grup.koltuk + loca.koltuk })}
+                    secenekler={Array.from({ length: loca.grup.adet }, (_, i) => [i, loca.grup.ad(i)])}
                   />
                 ) : (
                   <Secici
@@ -202,7 +207,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
                 <Secici
                   buyuk ad="Koltuk" deger={secim.koltuk} degis={(v) => sec({ ...secim, koltuk: Number(v) })}
                   secenekler={loca
-                    ? Array.from({ length: LOCA.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
+                    ? Array.from({ length: loca.grup.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
                     : Array.from({ length: sira.adet }, (_, i) => [sira.ilkKoltuk + i, String(sira.ilkKoltuk + i)])}
                 />
               </div>
@@ -214,7 +219,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
             <MiniPlan secili={blok.id} sec={blokSec} />
             <p className="text-sm leading-relaxed text-soluk">
               Bu koltuk saha merkezine yaklaşık {Math.round(olcu.uzaklik)} m uzakta, göz hizası {Math.round(olcu.yukseklik)} m yukarıda.{" "}
-              {ad} {loca ? `katında ${locaSayisi(blok)} loca` : `blokta ${siralar.length} sıra`}, {blokAdedi(blok)} koltuk var.
+              {ad} {loca ? `katında ${loca.grup.adet} ${loca.grup.etiket.toLocaleLowerCase("tr")}` : `blokta ${siralar.length} sıra`}, {blokAdedi(blok)} koltuk var.
               {!blok.dogrulandi && " Sayılar yaklaşık. Sıra 1 sahaya en yakın sıradır; numaralar biletindekiyle birebir eşleşmeyebilir."}
             </p>
             <p className="text-sm text-soluk">

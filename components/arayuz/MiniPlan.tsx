@@ -12,7 +12,7 @@ function cevre(y: ReturnType<typeof blokYuzeyleri>) {
 
 // Açılıştaki kamerayla aynı yön: Maraton üstte, Fenerium altta.
 const cokgenler = bloklar.map((b) => ({
-  id: b.id, ad: blokAdi(b), ust: b.kat === "ust", loca: b.kat === "loca1" || b.kat === "loca2",
+  id: b.id, ad: blokAdi(b), ust: b.kat === "ust", loca: b.kat !== "alt" && b.kat !== "ust",
   // İki parçalı blokta: birinci parçanın önü, sonra ikinci parçanın çevresi tek çokgen olur.
   nokta: cevre(blokYuzeyleri(b)).map(([x, , z]) => `${(-x).toFixed(1)},${(-z).toFixed(1)}`).join(" "),
 }));

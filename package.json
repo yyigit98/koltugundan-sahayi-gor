@@ -19,7 +19,10 @@
     "model": "node scripts/model-hazirla.mjs",
     "paketle": "node scripts/paketle.ts",
     "predev": "npm run -s paketle",
-    "prebuild": "npm run -s paketle"
+    "prebuild": "npm run -s paketle",
+    "doku": "node scripts/doku-uret.mjs",
+    "gokyuzu": "node scripts/gokyuzu-uret.mjs",
+    "cevre": "node scripts/cevre-uret.ts"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

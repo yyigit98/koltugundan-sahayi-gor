@@ -2,25 +2,25 @@ import { ara, halka, KESIT, tribunHatti, uzaklik } from "./halka.ts";
 import type { Blok, Nokta, Secim } from "./tipler.ts";
 import { type Ag, Cizici, R, yukselt } from "./yapi.ts";
 
-/** Maraton'da Loca 1 (üst) 34, Loca 2 (alt) 30 locadır. Loca başına 2 × 6 koltuk varsayımdır. */
-export const LOCA = { koltuk: 6, loca1: 34, loca2: 30 };
+/**
+ * Orta katlar tek uzun blok olarak çizilir, seçimde gruplara ayrılır: locada numara, 1907'de harf.
+ * Grup sayıları 12numara.org ile aynıdır; grup başına koltuk ve 1907'nin sıra sayısı varsayımdır.
+ * Loca 1 kuzeyden 1'le, Loca 2 güneyden 101'le başlar; koltuklar hep sahadan bakınca soldan sağadır.
+ */
+export const GRUP = {
+  loca1: { adet: 34, koltuk: 6, aralik: 0.52, etiket: "Loca", ad: (x: number) => String(x + 1) },
+  loca2: { adet: 30, koltuk: 6, aralik: 0.52, etiket: "Loca", ad: (x: number) => String(130 - x) },
+  k1907: { adet: 14, koltuk: 17, aralik: 0.5, etiket: "Blok", ad: (x: number) => String.fromCharCode(65 + x) },
+};
 
-export const locaMi = (b: Blok) => b.kat === "loca1" || b.kat === "loca2";
-export const locaSayisi = (b: Blok) => (b.kat === "loca2" ? LOCA.loca2 : LOCA.loca1);
+export const grupBul = (b: Blok) => (b.kat === "alt" || b.kat === "ust" ? null : GRUP[b.kat]);
 
-/** Loca 1 kuzeyden 1'le, Loca 2 güneyden 101'le başlar; koltuklar hep sahadan bakınca soldan sağadır. */
-const sirasi = (b: Blok, x: number) => (b.kat === "loca2" ? 100 + LOCA.loca2 - x : x + 1);
-
-/** Sıradaki koltuk numarasından loca numarası ve locanın içindeki koltuk. */
-export function locaYeri(b: Blok, s: Secim) {
-  const i = s.koltuk - 1;
-  return { no: sirasi(b, Math.floor(i / LOCA.koltuk)), koltuk: (i % LOCA.koltuk) + 1 };
-}
-
-/** Tersi: loca numarası ve locadaki koltuktan sıradaki koltuk numarası. */
-export function locaKoltugu(b: Blok, no: number, koltuk: number): number {
-  const x = b.kat === "loca2" ? 100 + LOCA.loca2 - no : no - 1;
-  return x * LOCA.koltuk + koltuk;
+/** Sıradaki koltuk numarasından grup ve grubun içindeki koltuk. Gruplanmayan blokta null. */
+export function grupYeri(b: Blok, s: Secim) {
+  const g = grupBul(b);
+  if (!g) return null;
+  const x = Math.floor((s.koltuk - 1) / g.koltuk);
+  return { grup: g, x, no: g.ad(x), koltuk: ((s.koltuk - 1) % g.koltuk) + 1 };
 }
 
 const ARKA = 20.6;
@@ -37,11 +37,17 @@ export function locaAgi(): Ag {
       c.dortgen(a, b, f, e, r);
     };
     for (const [katNo, { y, tavan }] of KATLAR.entries()) {
-      const adet = kenar === 0 && katNo ? LOCA.loca1 : LOCA.loca2;
-      const ust = y + KESIT.loca1.basamak;
-      serit(16.2, y, BASAMAK, y, R.hali);
-      serit(BASAMAK, y, BASAMAK, ust, R.kolon);
-      serit(BASAMAK, ust, ARKA, ust, R.hali);
+      const adet = kenar === 0 && katNo ? GRUP.loca1.adet : GRUP.loca2.adet;
+      // 1907'de dört basamak, diğer teraslarda iki.
+      const { d, sira, derinlik, basamak } = kenar === 6 && katNo ? KESIT.k1907 : { ...KESIT.loca1, d: BASAMAK - 1.1 };
+      const ust = y + (sira - 1) * basamak;
+      serit(16.2, y, d - 0.4, y, R.hali);
+      for (let i = 0; i < sira; i++) {
+        const [d0, d1] = [d - 0.4 + i * derinlik, i === sira - 1 ? ARKA : d - 0.4 + (i + 1) * derinlik];
+        serit(d0, y + i * basamak, d1, y + i * basamak, R.hali);
+        if (i) serit(d0, y + (i - 1) * basamak, d0, y + i * basamak, R.kolon);
+      }
+      const cam = ust + Math.min(1.75, tavan - ust - 0.55);
       serit(16.2, tavan, ARKA, tavan, R.kolon);
       serit(ARKA, ust, ARKA, tavan, R.kolon);
 
@@ -52,9 +58,9 @@ export function locaAgi(): Ag {
         c.dortgen(n(t0, y0), n(t1, y0), n(t1, y1), n(t0, y1), r);
       };
       for (let i = 0; i < adet; i++) {
-        yuz(0.04, i + 0.08, i + 0.62, ust + 0.05, ust + 1.75, R.camKoyu);
-        yuz(0.04, i + 0.7, i + 0.92, ust, ust + 1.75, i % 3 ? R.camKoyu : R.kapi);
-        yuz(0.06, i + 0.34, i + 0.36, ust, ust + 1.75, R.kolon);
+        yuz(0.04, i + 0.08, i + 0.62, ust + 0.05, cam, R.camKoyu);
+        yuz(0.04, i + 0.7, i + 0.92, ust, cam, i % 3 ? R.camKoyu : R.kapi);
+        yuz(0.06, i + 0.34, i + 0.36, ust, cam, R.kolon);
         yuz(0.1, i + 0.7, i + 0.92, tavan - 0.5, tavan - 0.06, R.karanlik);
         yuz(0.12, i + 0.71, i + 0.91, tavan - 0.47, tavan - 0.09, R.ekran);
         // Isıtıcı: döşeme alnının altında gri kutu, alt yüzü kızıl.

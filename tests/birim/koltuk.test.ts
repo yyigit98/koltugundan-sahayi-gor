@@ -5,7 +5,7 @@ import { adresOku, adresYaz } from "../../lib/adres.ts";
 import { BLOKTA_HARF, desenDesteklenir, koltukRengi } from "../../lib/desen.ts";
 import { ATLAS, ekKoltuklar, etiketYuzleri, koltukEtiketleri, tribunEtiketleri } from "../../lib/ayrinti.ts";
 import { CATI_YAZILARI, catiAgi, catiYaziYuzleri, YAZI_GOZU } from "../../lib/cati.ts";
-import { locaKoltugu, locaYeri } from "../../lib/loca.ts";
+import { grupYeri } from "../../lib/loca.ts";
 import { ac, paketle, SAPMA } from "../../lib/paket.ts";
 import { genelKamera, GENEL_FOV, HEDEF } from "../../lib/kamera.ts";
 import { blokAdedi, enYakinKoltuk, koltukKonumu, koltukVar, sahaYonu, sinirla, siraBul } from "../../lib/koltuk.ts";
@@ -60,12 +60,13 @@ test("numaralandırma kaynaklarla aynı: harfler, blok sayısı ve loca numarala
     assert.equal(harfler(t, "alt"), "IJKLMNOP");
     assert.equal(harfler(t, "ust"), "ABCDEFGH");
   }
-  // Loca 1 kuzeyden (+x) 1'le, Loca 2 güneyden (-x) 101'le başlar.
-  for (const [id, no, yon] of [["maraton-loca-1", 1, 1], ["maraton-loca-1", 34, -1], ["maraton-loca-2", 101, -1], ["maraton-loca-2", 130, 1]] as const) {
+  // Loca 1 kuzeyden (+x) 1'le, Loca 2 güneyden (-x) 101'le başlar; 1907 A bloğu güneydedir.
+  for (const [id, no, x, yon] of [["maraton-loca-1", "1", 0, 1], ["maraton-loca-1", "34", 33, -1], ["maraton-loca-2", "101", 29, -1], ["maraton-loca-2", "130", 0, 1], ["fenerium-1907", "A", 0, -1], ["fenerium-1907", "N", 13, 1]] as const) {
     const b = bul(id)!;
-    const koltuk = locaKoltugu(b, no, 1);
-    assert.deepEqual(locaYeri(b, { blok: id, sira: 1, koltuk }), { no, koltuk: 1 });
-    assert.ok(koltukKonumu(b.siralar[0], koltuk)[0] * yon > 60, `${id} ${no}`);
+    const koltuk = x * grupYeri(b, { blok: id, sira: 1, koltuk: 1 })!.grup.koltuk + 1;
+    const y = grupYeri(b, { blok: id, sira: 1, koltuk })!;
+    assert.deepEqual([y.no, y.koltuk], [no, 1]);
+    assert.ok(koltukKonumu(b.siralar[0], koltuk)[0] * yon > 55, `${id} ${no}`);
   }
 });
 
@@ -255,4 +256,8 @@ test("paketlenen veri kaynağın aynısıdır ve günceldir", () => {
     assert.deepEqual([t.no, t.adet, t.ilkKoltuk, t.bosluklar], [s.no, s.adet, s.ilkKoltuk, s.bosluklar], b.id);
     assert.ok(uzaklik(s.bas, t.bas) < 3 * SAPMA && uzaklik(s.son, t.son) < 3 * SAPMA, b.id);
   }));
+});
+
+test("her sırada koltuklar 1'den başlar ve atlamadan gider", () => {
+  for (const b of veri.bloklar) for (const s of b.siralar) assert.equal(s.ilkKoltuk, 1, `${b.id} sıra ${s.no}`);
 });

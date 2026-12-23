@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Adında özet olmayan görseller: bir gün bekletilir, sonra arka planda tazelenir.
+        source: "/:klasor(doku|cevre|led|pano|cati)/:dosya*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },

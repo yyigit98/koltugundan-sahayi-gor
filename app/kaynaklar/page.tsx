@@ -12,8 +12,9 @@ const bolumler: [string, string][] = [
   ["Manzaralar yaklaşıktır", `Koltuk düzeni ${surum} sezonu için hazırlanan yaklaşık veriden üretilir. Sıra, koltuk ve yükseklikler stadyumda ölçülmedi; bilet alırken yalnızca bu görüntüye güvenme.`],
   ["Yapı", "Tribünler, çatı, cephe, yedek kulübeleri ve diğer ayrıntılar bu proje için koddan üretildi; yerleri ve ölçüleri yaklaşıktır. Panolardaki yazılar bize aittir, gerçek sponsorları göstermez. Hazır bir model veya başka bir sitenin verisi kullanılmadı."],
   ["Kapasite", `Modelde ${toplam.toLocaleString("tr-TR")} seçilebilir koltuk var. TFF kapasiteyi 47.430, kulübün sitesi 50.530 olarak veriyor; model düşük olan rakamı aşmaz.`],
-  ["Numaralandırma", "Blok harfleri 12numara.org ve Ticketfoni'nin planlarıyla karşılaştırıldı. Sıra 1 bizde hep sahaya en yakın sıradır; bazı biletlerde sıralar farklı numaralanır. Fenerium'un Protokol ve 1907 bölümleri doğrulanmadığı için seçilemez."],
+  ["Numaralandırma", "Blok harfleri 12numara.org ve Ticketfoni'nin planlarıyla karşılaştırıldı. Sıra 1 bizde hep sahaya en yakın sıradır; bazı biletlerde sıralar farklı numaralanır. 1907 bölümünün blok harfleri 12numara.org ile aynıdır, sıra ve koltuk sayısı tahmindir. Protokol bölümünün yeri doğrulanmadığı için seçilemez."],
   ["Diğer kaynaklar", "Maraton Alt E bloğun 704 koltuğu beIN Sports'un 7 Temmuz 2026 tarihli haberine, Maraton Üst'ün renkleri Fotomaç'ın 21 Temmuz 2026 tarihli fotoğrafına dayanır."],
+  ["Çevre", "Stadyumun çevresindeki yol, bina, su ve yeşil alanlar © OpenStreetMap katkıcılarının verisinden üretildi (ODbL lisansı, openstreetmap.org/copyright). Kat sayısı bilinmeyen binaların yüksekliği, ağaçlar ve araçlar tahminidir."],
   ["Gizlilik", "Site çerez kullanmaz, ziyaretini izlemez ve kişisel veri toplamaz. Seçtiğin koltuk yalnızca adres çubuğunda durur."],
 ];
 

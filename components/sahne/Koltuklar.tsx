@@ -1,18 +1,18 @@
 "use client";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, DoubleSide, InstancedMesh, Matrix4, MeshLambertMaterial, Sphere, Vector3 } from "three";
+import { Color, DoubleSide, InstancedMesh, Matrix4, MeshLambertMaterial, MeshPhongMaterial, Sphere, Vector3 } from "three";
 import { koltukRengi } from "@/lib/desen";
 import { blokAdedi, koltukKonumu, sahaYonu } from "@/lib/koltuk";
 import type { Blok, RenkAdi } from "@/lib/tipler";
 import { bloklar, desenBul } from "@/lib/veri";
 import { ekKoltuklar } from "@/lib/ayrinti";
+import { TELEFON } from "./malzeme";
 import { kolcak, koltukAyrintili, koltukDokusu, koltukUzak, koltukYakin, metalAyak } from "./geometri";
 
 const RENK: Record<RenkAdi, string> = { lacivert: "#1e2f59", sari: "#ffd21f", beyaz: "#c9ced6" };
-const TELEFON = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /** Bu uzaklıktan sonra blok 4 üçgenlik koltukla çizilir, metre. */
-const YAKIN = TELEFON ? 14 : 30;
+const YAKIN = TELEFON ? 12 : 20;
 /** Kavisli ve dokulu koltuk yalnızca gözün bu kadar çevresinde çizilir. */
 const AYRINTI = TELEFON ? 5 : 8;
 const HAVUZ = 700;
@@ -48,7 +48,7 @@ function blokAgi(blok: Blok, malzeme: MeshLambertMaterial, uzak: ReturnType<type
 /** Gözün çevresindeki koltukların ayrıntılı kopyası: kabuk ile kolçak/ayak aynı konumları paylaşır. */
 function havuzKur(kabuk: boolean, aksamMalzemesi: MeshLambertMaterial) {
   const doku = koltukDokusu(kabuk);
-  const koltuk = new InstancedMesh(koltukAyrintili(kabuk), new MeshLambertMaterial({ side: DoubleSide, map: doku }), HAVUZ);
+  const koltuk = new InstancedMesh(koltukAyrintili(kabuk), new MeshPhongMaterial({ side: DoubleSide, map: doku, specular: "#5b6470", shininess: 34 }), HAVUZ);
   const aksam = new InstancedMesh(kabuk ? metalAyak() : kolcak(), aksamMalzemesi, 0);
   aksam.instanceMatrix = koltuk.instanceMatrix;
   koltuk.setColorAt(0, new Color());
@@ -114,7 +114,7 @@ export function Koltuklar() {
   const kaynak = useMemo(() => {
     const yakin = koltukYakin();
     const uzak = koltukUzak();
-    const malzeme = new MeshLambertMaterial({ side: DoubleSide });
+    const malzeme = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
     const aksamMalzemesi = new MeshLambertMaterial({ side: DoubleSide, color: "#dfe5ea" });
     return {
       yakin, uzak, malzeme, aksamMalzemesi, gizli: [] as Gizli[],
@@ -128,7 +128,7 @@ export function Koltuklar() {
   useEffect(() => () => {
     [...kaynak.aglar, kaynak.ek].forEach((a) => a.dispose());
     for (const { doku, koltuk, aksam } of kaynak.havuzlar) {
-      [doku, koltuk.geometry, aksam.geometry, koltuk.material as MeshLambertMaterial, koltuk, aksam].forEach((x) => x.dispose());
+      [doku, koltuk.geometry, aksam.geometry, koltuk.material as MeshPhongMaterial, koltuk, aksam].forEach((x) => x.dispose());
     }
     [kaynak.yakin, kaynak.uzak, kaynak.malzeme, kaynak.aksamMalzemesi].forEach((x) => x.dispose());
   }, [kaynak]);

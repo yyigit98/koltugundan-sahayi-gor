@@ -1,5 +1,5 @@
 import { aciklikKenari, ara, GIRIS, KESIT, SAHA, TRIBUN, tribunHatti, uzaklik } from "./halka.ts";
-import { LOCA } from "./loca.ts";
+import { grupYeri, GRUP } from "./loca.ts";
 import { koltukKonumu, sahaYonu, siraBul } from "./koltuk.ts";
 import type { Blok, Nokta } from "./tipler.ts";
 import { type Ag, bitisikSiralar, Cizici, onHatlar, onKenar, R, yukselt } from "./yapi.ts";
@@ -16,7 +16,7 @@ function merdiven(blok: Blok, komsu: Blok, no: number): [Nokta, Nokta] | null {
   return uzaklik(m[0], m[1]) < 3 ? m : null;
 }
 
-/** Beyaz ön parmaklık, merdiven korkulukları ve basın masaları. */
+/** Ön parmaklık ve merdiven korkulukları. */
 export function tribunAyrintiAgi(bloklar: Blok[]): Ag {
   const c = new Cizici();
   const y0 = KESIT.alt.y;
@@ -30,7 +30,21 @@ export function tribunAyrintiAgi(bloklar: Blok[]): Ag {
       c.dortgen(yukselt(a, y), yukselt(b, y), yukselt(b, y + boy), yukselt(a, y + boy), renk);
     }
   };
-  for (const [p, q] of onHatlar(KESIT.alt.d - 0.75)) parmaklik(p, q, y0, 0.82, R.beyaz);
+  for (const [p, q] of onHatlar(KESIT.alt.d - 0.75)) {
+    // Her merdivenin önünde 2 m'lik sarı çift kapı; aralarda beyaz parmaklık ve eğik destekler.
+    const boy = uzaklik(p, q);
+    const n = Math.round(boy / 15.9);
+    for (let i = 0; i < n; i++) {
+      const [a, b, m] = [ara(p, q, i / n), ara(p, q, (i + 1) / n), ara(p, q, (i + 1) / n - (i < n - 1 ? 2 / boy : 0))];
+      parmaklik(a, m, y0, 0.82, R.beyaz);
+      if (i < n - 1) parmaklik(m, b, y0, 0.82, R.sari);
+      for (let k = 1; k < 6; k++) {
+        const o = ara(a, m, k / 6);
+        const ic: Nokta = Math.abs(p[0] - q[0]) > 1 ? [o[0], y0, o[2] + Math.sign(o[2]) * 0.32] : [o[0] + Math.sign(o[0]) * 0.32, y0, o[2]];
+        c.cubuk(yukselt(o, y0 + 0.7), ic, 0.05, R.beyaz);
+      }
+    }
+  }
   // Köşe açıklıklarının önünde, zemin kotunda sarı servis kapıları.
   const x = TRIBUN.onX - 0.75;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -51,24 +65,14 @@ export function tribunAyrintiAgi(bloklar: Blok[]): Ag {
       for (let i = 2; i + 3 <= KESIT[kat].sira; i += 5) {
         const [a, b, a0, b0] = [orta(i, 0.92), orta(i + 3, 0.92), orta(i, 0), orta(i + 3, 0)];
         if (!a || !b || !a0 || !b0) continue;
-        c.cubuk(a, b, 0.04, R.korkuluk);
-        c.cubuk(a0, a, 0.04, R.korkuluk);
-        c.cubuk(b0, b, 0.04, R.korkuluk);
+        const renk = blok.tribun === "kuzey" && (kat === "alt" ? blok.harf >= "N" : blok.harf >= "F") ? R.sari : R.korkuluk;
+        c.cubuk(a, b, 0.04, renk);
+        c.cubuk(a0, a, 0.04, renk);
+        c.cubuk(b0, b, 0.04, renk);
       }
     });
   }
 
-  // Basın bölümünde iki sırada bir dar masa.
-  for (const blok of bloklar.filter((b) => b.tip === "basin")) {
-    for (const s of blok.siralar.slice(1)) {
-      if (s.bosluklar.length || s.no % 2) continue;
-      const kaydir = (m: number, h: number) => onKenar(s, m).map((p) => yukselt(p, p[1] + h)) as [Nokta, Nokta];
-      const [a, b] = [kaydir(0.42, 0.66), kaydir(0.2, 0.66)];
-      const alt = kaydir(0.42, 0.45);
-      c.dortgen(a[0], a[1], b[1], b[0], R.masa);
-      c.dortgen(alt[0], alt[1], a[1], a[0], R.zemin);
-    }
-  }
   return c.bitir();
 }
 
@@ -168,7 +172,7 @@ export function kaleAgiYuzleri() {
   return { konum, uv };
 }
 
-/** Kulübe ve Fenerium orta kat koltukları: seçilemez, yalnızca görünür. [konum, sahaya bakış yönü] */
+/** Kulübe ve Fenerium alt teras koltukları: seçilemez, yalnızca görünür. [konum, sahaya bakış yönü] */
 export function ekKoltuklar(): { p: Nokta; n: [number, number] }[] {
   const liste: { p: Nokta; n: [number, number] }[] = [];
   for (const x of KULUBE.x) {
@@ -176,12 +180,11 @@ export function ekKoltuklar(): { p: Nokta; n: [number, number] }[] {
       liste.push({ p: [x + ((i + 0.5) / KULUBE.koltuk - 0.5) * (KULUBE.boy - 0.8), 0.16, KULUBE.arkaZ + 0.42], n: [0, 1] });
     }
   }
-  // Fenerium'un orta katı: bölüm adları doğrulanmadığı için seçilemez, yalnızca görünür.
-  for (const kat of [KESIT.loca1, KESIT.loca2]) for (let s = 0; s < kat.sira; s++) {
-    const [p, q] = tribunHatti(6, kat.d + s * kat.derinlik, kat.y + s * kat.basamak);
-    for (let i = 0; i < LOCA.loca2; i++) for (let k = 0; k < LOCA.koltuk; k++) {
-      liste.push({ p: ara(p, q, (i + 0.5) / LOCA.loca2 + ((k - LOCA.koltuk / 2 + 0.5) * 0.52) / uzaklik(p, q)), n: [0, 1] });
-    }
+  // Fenerium'un alt terası: adı doğrulanmadığı için seçilemez, tek sıra olarak görünür.
+  const [p, q] = tribunHatti(6, KESIT.loca2.d, KESIT.loca2.y);
+  const { adet, koltuk, aralik } = GRUP.loca2;
+  for (let i = 0; i < adet; i++) for (let k = 0; k < koltuk; k++) {
+    liste.push({ p: ara(p, q, (i + 0.5) / adet + ((k - koltuk / 2 + 0.5) * aralik) / uzaklik(p, q)), n: [0, 1] });
   }
   return liste;
 }
@@ -223,12 +226,11 @@ export function tribunEtiketleri(bloklar: Blok[]): Etiket[] {
 
 /** Bir bloğun koltuk numaraları: sırtlığın arkasında, arka sıradan okunur. */
 export function koltukEtiketleri(blok: Blok): Etiket[] {
-  const locada = blok.kat !== "alt" && blok.kat !== "ust";
   return blok.siralar.flatMap((s) => {
     const [nx, nz] = sahaYonu(s);
     return Array.from({ length: s.adet }, (_, i) => {
       const [x, y, z] = koltukKonumu(s, s.ilkKoltuk + i);
-      return { metin: String(locada ? (i % LOCA.koltuk) + 1 : s.ilkKoltuk + i), merkez: [x - nx * 0.285, y + 0.79, z - nz * 0.285] as Nokta, sag: [-nz, 0, nx] as Nokta, yukari: [-nx * 0.2, 0.98, -nz * 0.2] as Nokta, en: 0.15, boy: 0.075 };
+      return { metin: String(grupYeri(blok, { blok: blok.id, sira: s.no, koltuk: s.ilkKoltuk + i })?.koltuk ?? s.ilkKoltuk + i), merkez: [x - nx * 0.285, y + 0.79, z - nz * 0.285] as Nokta, sag: [-nz, 0, nx] as Nokta, yukari: [-nx * 0.2, 0.98, -nz * 0.2] as Nokta, en: 0.15, boy: 0.075 };
     });
   });
 }

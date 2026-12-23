@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gozNoktasi, koltukKonumu, ortaKoltuk } from "../../lib/koltuk.ts";
+import { donanimAgi, feneriumAgi } from "../../lib/donanim.ts";
 import { locaAgi } from "../../lib/loca.ts";
 import { sahaAyrintiAgi, tribunAyrintiAgi } from "../../lib/ayrinti.ts";
 import type { LedVerisi, Nokta, StadyumVerisi } from "../../lib/tipler.ts";
@@ -10,7 +11,7 @@ import { catiKirisAgi, etkinPanolar, ledKasaAgi, panoCerceveAgi, panoYuzleri, tr
 
 const veri: StadyumVerisi = JSON.parse(readFileSync(new URL("../../data/bloklar.2026-27.json", import.meta.url), "utf8"));
 const led: LedVerisi = JSON.parse(readFileSync(new URL("../../data/led.json", import.meta.url), "utf8"));
-const aglar = [tribunAgi(veri.bloklar), ustYapiAgi(), catiAgi(), catiKirisAgi(), panoCerceveAgi(etkinPanolar(led.panolar)), ledKasaAgi(led.seritler), tribunAyrintiAgi(veri.bloklar), sahaAyrintiAgi(), locaAgi()].map((a) => a.konum);
+const aglar = [tribunAgi(veri.bloklar), ustYapiAgi(), catiAgi(), catiKirisAgi(), panoCerceveAgi(etkinPanolar(led.panolar)), ledKasaAgi(led.seritler), tribunAyrintiAgi(veri.bloklar), sahaAyrintiAgi(), locaAgi(), feneriumAgi(veri.bloklar), donanimAgi(veri.bloklar)].map((a) => a.konum);
 
 /** Möller-Trumbore: a'dan b'ye giden doğru parçası bir üçgene çarpıyor mu? */
 function engel(a: Nokta, b: Nokta): boolean {

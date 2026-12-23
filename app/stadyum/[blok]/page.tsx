@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/stadyum/[blok]">)
 export default async function Sayfa({ params }: PageProps<"/stadyum/[blok]">) {
   const { blok } = await params;
   if (!blokBul(blok)) notFound();
+  for (const d of ["beton", "cim"]) preload(`/doku/${d}.webp`, { as: "image" });
   if (MODEL_URL) preload(MODEL_URL, { as: "fetch", crossOrigin: "anonymous" });
   return <Uygulama baslangicBlok={blok} />;
 }

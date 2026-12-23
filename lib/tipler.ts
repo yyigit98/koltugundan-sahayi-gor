@@ -1,8 +1,8 @@
 export type Nokta = [number, number, number];
 
 export type Tribun = "maraton" | "fenerium" | "kuzey" | "guney";
-/** Loca 1 üstteki, Loca 2 alttaki teras. */
-export type Kat = "alt" | "loca2" | "loca1" | "ust";
+/** Orta katlar: Maraton'da Loca 1 (üst) ve Loca 2 (alt), Fenerium'da üst terastaki 1907. */
+export type Kat = "alt" | "loca2" | "loca1" | "k1907" | "ust";
 export type RenkAdi = "lacivert" | "sari" | "beyaz";
 /** Koltuk düzeni: basın bölümünde sıraların önünde masa bulunur. */
 export type BlokTipi = "standart" | "basin";

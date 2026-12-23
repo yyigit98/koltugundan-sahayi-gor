@@ -1,6 +1,19 @@
 # Koltuğundan sahayı gör
 
-Şükrü Saracoğlu Stadyumu'nda koltuk seçip sahayı oradan 3B gösteren, tamamen statik Next.js sitesi. Resmî site değildir.
+Şükrü Saracoğlu Stadyumu'nda koltuk seçip sahayı oradan 3B gösteren, tamamen statik Next.js sitesi. Resmî site değildir; Fenerbahçe SK ile bağlantısı yoktur.
+
+| Stadyumun tamamı | Koltuktan görünüm |
+| --- | --- |
+| ![Stadyumun ve çevresinin üstten görünümü](docs/genel.webp) | ![Maraton Alt E bloktan sahanın görünümü](docs/koltuk.webp) |
+
+- 71 blokta 47.196 seçilebilir koltuk; her koltuğun paylaşılabilir bağlantısı var.
+- Koltuğun üzerine gelince bilgi, seçince canlı bakış yönü ve dürbün.
+- Gerçek yol ve binalardan üretilen çevre, güneşli ve bulutlu gökyüzü.
+- Telefonda ve masaüstünde çalışır; sunucu gerektirmez.
+
+## Kurulum
+
+Node.js 22.18 veya üstü gerekir.
 
 ```bash
 npm install
@@ -14,6 +27,9 @@ npm run dev        # http://localhost:3000
 | `npm run lint`, `npm run tip` | Kod ve tip denetimi |
 | `npm run veri` | Yaklaşık koltuk ve LED verisini yeniden üretir; `dogrulandi: true` kayıtları korur |
 | `npm run led` | Nötr LED ve pano görsellerini üretir |
+| `npm run doku` | Beton ve çim dokularını üretir |
+| `npm run gokyuzu` | Koltuk görünümündeki güneşli, bulutlu gökyüzünü üretir |
+| `npm run cevre` | Stadyumun çevresini `data/osm/cevre.json` verisinden üretir (yaklaşık 40 sn) |
 | `npm run model -- ham.glb` | Yapı modelini küçültüp yerleştirir (`-- --kaldir` geri alır) |
 
 ## Nerede ne var
@@ -25,10 +41,12 @@ npm run dev        # http://localhost:3000
 - `lib/cati.ts`: çatı membranı ve üstündeki MUSTAFA KEMAL ATATÜRK yazısı; oranlar hava fotoğrafından alındı.
 - `lib/loca.ts`: iki katlı loca terasları ve loca numaraları.
 - `lib/ayrinti.ts`: ince ayrıntılar (parmaklık, korkuluk, kulübe, tünel, kale, sıra ve koltuk numaraları).
+- `lib/donanim.ts`: Fenerium orta girişi, yayın kabini, deplasman ayırıcısı, örtüler ve çatı altı taşıyıcıları.
+- `components/sahne/yorunge.ts`: döndürme ve yakınlaşma; hazır OrbitControls yerine kullanılan küçük sürüm.
 - `components/sahne/`: 3B sahne. Yeni bir JSX etiketi kullanınca `Tuval.tsx` içindeki `extend` listesine ekle.
 - `components/arayuz/`: seçim paneli ve plan.
 
-Maraton ve Fenerium 9'ar blok (A-I). Kale arkaları köşeleri de kapsar: alt kat I-P, üst kat A-H. Maraton'da Loca 1 (1-34) ve Loca 2 (101-130) seçilebilir. Fenerium'un Protokol ve 1907 bölümleri doğrulanmadığı için yalnızca görünür.
+Maraton ve Fenerium 9'ar blok (A-I). Kale arkaları köşeleri de kapsar: alt kat I-P, üst kat A-H. Maraton'da Loca 1 (1-34) ve Loca 2 (101-130) seçilebilir. Fenerium'un üst terası 1907 (A-N) olarak seçilir; Protokol'ün yeri doğrulanmadığı için seçilemez.
 
 **Kapasite:** TFF 47.430, kulübün sitesi 50.530 diyor. Model düşük olanı aşamaz; `npm test` denetler.
 
@@ -40,19 +58,25 @@ Maraton ve Fenerium 9'ar blok (A-I). Kale arkaları köşeleri de kapsar: alt ka
 
 | Faz | Durum |
 | --- | --- |
-| 0 Hazırlık | Kod dışı işler bekliyor: model izni, ticari kullanım kararı, hukukçu görüşü, GitHub ve Vercel, güncel fotoğraflar |
+| 0 Hazırlık | Kod dışı işler bekliyor: model izni, ticari kullanım kararı, hukukçu görüşü, Vercel, güncel fotoğraflar |
 | 1 Gri kutu prototip | Kod tamam. Kabul için gerçek iPhone ve Android'de deneme kaldı |
 | 2 Model ve veri | Koltuk çizimi, tıklama, model hazırlama komutu tamam. Gerçek model ve ayrıntıların fotoğrafla doğrulanması kaldı |
 | 3 Arayüz ve LED içeriği | Kod tamam. Kendi markanın LED görselleri kaldı |
-| 4 Performans | İsteğe bağlı çizim, önbellek, boyut denetimi tamam. Orta seviye telefonda kare hızı ve 4G ölçümü kaldı |
+| 4 Performans | İsteğe bağlı çizim, önbellek, boyut denetimi tamam. 4G benzetiminde stadyum 2,4 sn'de görünüyor. Gerçek telefonda ölçüm kaldı |
 | 5 Yayın | Blok sayfaları, site haritası, güvenlik başlıkları tamam. Alan adı, hata izleme, aydınlatma metni ve geri alma denemesi kaldı |
 
 Yol haritasından sapmalar:
 
-- `drei` yalnızca model yüklenirken kullanılır ve hazır `<Canvas>` yerine küçük bir tuval vardır: JavaScript 438 KB'tan 380 KB'a indi (gzip). Model kodu yokken yayın boyutu 340 KB (Brotli).
-- Model eklenince JavaScript yaklaşık 373 KB olur ve 350 KB sınırını aşar; boyut testi bunu yakalar. O aşamada ya sınır ya kapsam yeniden konuşulmalı.
+- `drei` yalnızca model yüklenirken kullanılır ve hazır `<Canvas>` yerine küçük bir tuval vardır: JavaScript 438 KB'tan 380 KB'a indi (gzip). Model kodu yokken yayın boyutu 345 KB (Brotli).
+- Model eklenince JavaScript yaklaşık 30 KB artar ve 350 KB sınırını aşar; boyut testi bunu yakalar. O aşamada ya sınır ya kapsam yeniden konuşulmalı.
 - CSP `'unsafe-inline'` betiklere izin verir: tamamen statik sayfalarda Next.js buna ihtiyaç duyar.
 
 ## Yayın
 
 Vercel'de depoyu içe aktarmak yeterli. `NEXT_PUBLIC_SITE_URL` (ör. `https://alanadi.com`) tanımlanana kadar site arama motorlarına kapalıdır. Sponsor, reklam veya satış olacaksa Hobby planı yetmez.
+
+## Haklar
+
+- Çevre verisi © OpenStreetMap katkıcıları, [ODbL](https://www.openstreetmap.org/copyright). Ekrandaki "© OpenStreetMap" yazısı kaldırılmamalı.
+- Stadyum geometrisi, dokular ve pano görselleri bu projede üretildi. Kulüp arması ve gerçek sponsor logosu yoktur; yazılı izin olmadan eklenmemeli.
+- Kod için bir lisans seçilmedi; tüm hakları saklıdır.

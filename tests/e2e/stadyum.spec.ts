@@ -75,7 +75,7 @@ test("ilk yük ve JavaScript bütçesi tutuyor", async ({ page }) => {
     return { tur, boy: brotliCompressSync(govde, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length };
   })()));
   // LED ve pano görselleri stadyum göründükten sonra istenir; hepsi sayılmalı.
-  const gorseller = Promise.all(["/led/", "/pano/stat-adi", "/pano/reklam-seridi", "/cati/"].map((y) => page.waitForResponse((r) => r.url().includes(y))));
+  const gorseller = Promise.all(["/led/", "/pano/stat-adi", "/pano/reklam-seridi", "/cati/", "/cevre/", "/models/cevre"].map((y) => page.waitForResponse((r) => r.url().includes(y))));
   await page.goto("/stadyum");
   await hazir(page);
   await gorseller;
@@ -252,12 +252,12 @@ test("loca seçilir: numara menüden değişir, bağlantı aynı locayı açar, 
   await page.goto("/stadyum/maraton-alt-e");
   await hazir(page);
   await page.getByLabel("Kat").selectOption("loca2");
-  await page.getByLabel("Loca", { exact: true }).selectOption("115");
+  await page.getByLabel("Loca", { exact: true }).selectOption({ label: "115" });
   await page.getByRole("button", { name: "Bu koltuktan gör" }).click();
   await expect(page).toHaveURL(/\/stadyum\/maraton-loca-2\?sira=\d&koltuk=\d+/);
   await expect(page).toHaveTitle(/Maraton Loca 2, no 115/);
   await page.reload();
-  await expect(page.getByLabel("Loca", { exact: true })).toHaveValue("115");
+  await expect(page.getByLabel("Loca", { exact: true })).toHaveValue("15");
   await page.getByLabel("Tribün").selectOption("kuzey");
   await expect(page).toHaveURL(/\/stadyum\/kuzey-alt-/);
   await expect(page.getByLabel("Kat").locator("option")).toHaveCount(2);
@@ -334,4 +334,29 @@ test("tribün adları doğru kenarda durur, stadyum dönünce onlar da döner, t
   await durulsun(page);
   const donmus = await orta("maraton");
   expect(Math.abs(donmus[0] - m[0])).toBeGreaterThan(100);
+});
+
+test("1907 bölümü harfle seçilir", async ({ page }) => {
+  await page.goto("/stadyum/fenerium-1907");
+  await hazir(page);
+  await page.getByLabel("Blok", { exact: true }).selectOption({ label: "C" });
+  await page.getByRole("button", { name: "Bu koltuktan gör" }).click();
+  await expect(page.locator("[data-plaka] dd").first()).toHaveText("C");
+  await expect(page).toHaveTitle(/Fenerium 1907 C, sıra \d, koltuk \d+/);
+});
+
+test("ekran kartı bağlantısı kopup gelince sahne yeniden çizilir", async ({ page }) => {
+  await page.goto("/stadyum/fenerium-ust-e?sira=12&koltuk=16");
+  await hazir(page);
+  await durulsun(page);
+  const once = await olcum(page, "kare");
+  await tuval(page).evaluate(async (c: HTMLCanvasElement) => {
+    const ek = c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    ek.loseContext();
+    await new Promise((r) => setTimeout(r, 300));
+    ek.restoreContext();
+  });
+  await expect.poll(() => olcum(page, "kare")).not.toBe(once);
+  await durulsun(page);
+  expect(await olcum(page, "ucgen")).toBeGreaterThan(100_000);
 });

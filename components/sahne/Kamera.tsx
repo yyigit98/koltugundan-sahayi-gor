@@ -2,11 +2,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useDepo } from "@/lib/depo";
 import { genelKamera, GENEL_FOV, HEDEF } from "@/lib/kamera";
 import { gozNoktasi, koltukKonumu, siraBul } from "@/lib/koltuk";
 import { blokBul } from "@/lib/veri";
+import { Yorunge } from "./yorunge";
 
 /** Geçiş süresi, milisaniye. Kare sayısına değil saate bağlıdır. */
 const SURE = 1100;
@@ -24,21 +24,15 @@ export function Kamera() {
   const durbun = useDepo((s) => s.durbun);
   // Genel görünümde blok değiştirmek kamerayı oynatmaz.
   const secim = useDepo((s) => (s.mod === "koltuk" ? s.secim : null));
-  const denetim = useRef<OrbitControls>(null);
+  const denetim = useRef<Yorunge>(null);
   const gecis = useRef<Gecis | null>(null);
   const ilk = useRef(true);
   const oncekiKoltuk = useRef(false);
 
   useEffect(() => {
-    const d = new OrbitControls(kamera, gl.domElement);
-    d.enablePan = false;
-    const ciz = () => invalidate();
-    d.addEventListener("change", ciz);
+    const d = new Yorunge(kamera, gl.domElement, invalidate);
     denetim.current = d;
-    return () => {
-      d.removeEventListener("change", ciz);
-      d.dispose();
-    };
+    return () => d.dispose();
   }, [kamera, gl, invalidate]);
 
   useEffect(() => {
@@ -59,7 +53,7 @@ export function Kamera() {
     const yon = kamera.getWorldDirection(new Vector3());
     if (ayniYer) bakis = konum.clone().addScaledVector(yon, 60);
 
-    d.enabled = false;
+    d.acik = false;
     gecis.current = {
       baslangic: null,
       aninda: ilk.current || matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -90,16 +84,14 @@ export function Kamera() {
 
     gecis.current = null;
     const koltukta = oncekiKoltuk.current;
-    d.minDistance = koltukta ? 0 : 60;
-    d.maxDistance = koltukta ? 1 : Math.max(420, g.konum.length() * 1.3);
-    d.minPolarAngle = koltukta ? 0.3 : 0.05;
-    d.maxPolarAngle = koltukta ? Math.PI - 0.5 : Math.PI / 2 - 0.05;
-    d.enableZoom = !koltukta;
-    d.rotateSpeed = koltukta ? -0.35 : 0.6;
-    if (koltukta) d.target.copy(g.konum).add(bakis.sub(g.konum).normalize().multiplyScalar(ON));
-    else d.target.copy(g.bakis);
-    d.enabled = true;
-    d.update();
+    d.uzaklik = koltukta ? [0, 1] : [60, Math.max(420, g.konum.length() * 1.3)];
+    d.egim = koltukta ? [0.3, Math.PI - 0.5] : [0.05, Math.PI / 2 - 0.05];
+    d.yakinlasma = !koltukta;
+    d.hiz = koltukta ? -0.35 : 0.6;
+    if (koltukta) d.hedef.copy(g.konum).add(bakis.sub(g.konum).normalize().multiplyScalar(ON));
+    else d.hedef.copy(g.bakis);
+    d.acik = true;
+    d.uygula();
   });
 
   return null;

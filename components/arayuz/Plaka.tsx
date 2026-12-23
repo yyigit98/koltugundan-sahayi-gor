@@ -1,7 +1,7 @@
 "use client";
 import { SAHA } from "@/lib/halka";
 import { koltukKonumu, siraBul } from "@/lib/koltuk";
-import { locaMi, locaYeri } from "@/lib/loca";
+import { grupYeri } from "@/lib/loca";
 import type { Blok, Secim } from "@/lib/tipler";
 import { KAT_ADI, TRIBUN_ADI } from "@/lib/veri";
 
@@ -10,10 +10,10 @@ import { KAT_ADI, TRIBUN_ADI } from "@/lib/veri";
  * oturulduğunu, ışık konisi de o an nereye bakıldığını gösterir; koniyi sahne her karede döndürür.
  */
 export function Plaka({ blok, secim }: { blok: Blok; secim: Secim }) {
-  const loca = locaMi(blok) ? locaYeri(blok, secim) : null;
+  const loca = grupYeri(blok, secim);
   const [x, , z] = koltukKonumu(siraBul(blok, secim.sira)!, secim.koltuk);
   const gozler: [string, string | number][] = [
-    loca ? ["Loca", loca.no] : ["Blok", blok.harf],
+    loca ? [loca.grup.etiket, loca.no] : ["Blok", blok.harf],
     ["Sıra", secim.sira],
     ["Koltuk", loca ? loca.koltuk : secim.koltuk],
   ];

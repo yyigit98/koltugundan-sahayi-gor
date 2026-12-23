@@ -1,20 +1,38 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from "three";
 import type { Ag } from "@/lib/yapi";
 
+/** Beton dokusunun bir karosu, metre. */
+const KARO = 3;
+/** Dokunun düz köşesi: dokusuz yüzeyler hep burayı okur. */
+const DUZ = 0.004;
+
 export function agdanGeometri(...aglar: Ag[]): BufferGeometry {
   const boy = aglar.reduce((t, a) => t + a.konum.length, 0);
   const konum = new Float32Array(boy);
   const renk = new Float32Array(boy);
+  const dokulu = new Uint8Array(boy / 3).fill(1);
   let i = 0;
   for (const a of aglar) {
     konum.set(a.konum, i);
     renk.set(a.renk, i);
+    if (a.dokulu) dokulu.set(a.dokulu, i / 3);
     i += a.konum.length;
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(konum, 3));
   g.setAttribute("color", new BufferAttribute(renk, 3));
   g.computeVertexNormals();
+  // Doku, yüzeyin baktığı eksenden metre ölçüsüyle yansıtılır.
+  const n = g.attributes.normal.array;
+  const uv = new Float32Array((boy / 3) * 2).fill(DUZ);
+  for (let v = 0; v < boy / 3; v++) {
+    if (!dokulu[v]) continue;
+    const o = v * 3;
+    const [ax, ay, az] = [Math.abs(n[o]), Math.abs(n[o + 1]), Math.abs(n[o + 2])];
+    uv[v * 2] = (ax > ay && ax > az ? konum[o + 2] : konum[o]) / KARO;
+    uv[v * 2 + 1] = (ay >= ax && ay >= az ? konum[o + 2] : konum[o + 1]) / KARO;
+  }
+  g.setAttribute("uv", new BufferAttribute(uv, 2));
   return g;
 }
 
@@ -31,7 +49,10 @@ type P = [number, number, number];
 /** Koltuk yerel uzayı: +z sahaya bakar, taban y = 0. */
 function dortgenler(liste: [P, P, P, P][]): BufferGeometry {
   const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(liste.flatMap(([a, b, c, d]) => [...a, ...b, ...c, ...a, ...c, ...d]), 3));
+  const konum = liste.flatMap(([a, b, c, d]) => [...a, ...b, ...c, ...a, ...c, ...d]);
+  g.setAttribute("position", new Float32BufferAttribute(konum, 3));
+  // Dip karanlık, üst kenar aydınlık: sıralar uzaktan da birbirinden ayrılır.
+  g.setAttribute("color", new Float32BufferAttribute(konum.map((_, i) => 0.42 + 0.75 * Math.min(1, Math.max(0, (konum[i - (i % 3) + 1] - 0.34) / 0.56)) ** 1.3), 3));
   g.computeVertexNormals();
   return g;
 }
@@ -114,13 +135,28 @@ export function koltukDokusu(kabuk: boolean): CanvasTexture {
   const c = t.getContext("2d")!;
   for (const x of [0, B]) {
     const dikey = c.createLinearGradient(0, 0, 0, B);
-    for (const [o, g] of [[0, 255], [0.12, 236], [0.6, 188], [1, 96]]) dikey.addColorStop(o, `rgb(${g} ${g} ${g})`);
+    for (const [o, g] of [[0, 255], [0.1, 232], [0.55, 178], [1, 74]]) dikey.addColorStop(o, `rgb(${g} ${g} ${g})`);
     c.fillStyle = dikey;
     c.fillRect(x, 0, B, B);
     const yatay = c.createLinearGradient(x, 0, x + B, 0);
     for (const [o, a] of [[0, 0.45], [0.1, 0.08], [0.5, 0], [0.9, 0.08], [1, 0.45]]) yatay.addColorStop(o, `rgb(0 0 0 / ${a})`);
     c.fillStyle = yatay;
     c.fillRect(x, 0, B, B);
+  }
+  // Plastik taneciği ve ince çizikler.
+  const p = c.getImageData(0, 0, B * 2, B);
+  let tohum = 5;
+  const rast = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < p.data.length; i += 4) {
+    const k = 0.93 + rast() * 0.14;
+    for (let j = 0; j < 3; j++) p.data[i + j] *= k;
+  }
+  c.putImageData(p, 0, 0);
+  c.lineWidth = 1;
+  for (let i = 0; i < 70; i++) {
+    const [x, y, a] = [rast() * B * 2, rast() * B, rast() * 6.28];
+    c.strokeStyle = `rgb(255 255 255 / ${0.04 + rast() * 0.12})`;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 26 * rast(), y + Math.sin(a) * 26 * rast()); c.stroke();
   }
   const cizgi = (renk: string, kay: number, yol: () => void) => { c.strokeStyle = renk; c.lineWidth = 3; c.save(); c.translate(0, kay); c.beginPath(); yol(); c.stroke(); c.restore(); };
   // Kabartma: koyu çizginin hemen altında açık bir çizgi.

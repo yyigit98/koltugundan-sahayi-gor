@@ -6,7 +6,8 @@ import type { Blok, LedSerit, Nokta, Pano, Sira } from "./tipler.ts";
  * Gri kutu yapı: hazır model veya Blender modeli gelene kadar yapının yerini tutar.
  * Three.js'e bağlı değildir; görünürlük testi aynı üçgenleri Node'da kullanır.
  */
-export type Ag = { konum: Float32Array; renk: Float32Array };
+/** `dokulu`: köşe başına 1 ise yüzey beton dokusu alır; çelik, cam ve boya almaz. */
+export type Ag = { konum: Float32Array; renk: Float32Array; dokulu?: Uint8Array };
 
 type Renk = [number, number, number];
 /** sRGB onaltılık rengi, köşe renklerinin beklediği doğrusal uzaya çevirir. */
@@ -20,7 +21,7 @@ function onalti(h: number): Renk {
 export const R = {
   beton: onalti(0x74777b), riht: onalti(0x65686d), basamak: onalti(0xc9ad6c), basamakRiht: onalti(0xa98f54),
   duvar: onalti(0xc3c7cc), betonUst: onalti(0x53575a), rihtUst: onalti(0x45494c), hali: onalti(0x5674a0), camKoyu: onalti(0x1a2027), ekran: onalti(0x5aa544),
-  masa: onalti(0xa9b0b8), kule: onalti(0x9a9da1), karanlik: onalti(0x20252e), lacivert: onalti(0x12285c),
+  ortu: onalti(0x1c3f92), masa: onalti(0x8b8378), kule: onalti(0x9a9da1), karanlik: onalti(0x20252e), lacivert: onalti(0x12285c),
   cam: onalti(0x2a3a50), kolon: onalti(0xd9dde3), celik: onalti(0xe8ebef),
   membran: onalti(0xe9f0f7), membranVadi: onalti(0x9fb2c6), anaKiris: onalti(0xe3e9ef), sacak: onalti(0x5b636e),
   celikKoyu: onalti(0xa3aab2),
@@ -31,13 +32,25 @@ export const R = {
   kulube: onalti(0x66717f), kulubeUst: onalti(0xb9c6d2), isitici: onalti(0xf5921e), beyaz: onalti(0xffffff),
 };
 
+const BETONLAR = new Set<Renk>([
+  R.beton, R.betonUst, R.riht, R.rihtUst, R.basamak, R.basamakRiht, R.duvar, R.kule, R.zemin, R.pist, R.krem, R.kremAcik, R.cephe, R.cephe2, R.tas, R.hali, R.masa, R.ortu,
+]);
+
 export class Cizici {
   konum: number[] = [];
   renk: number[] = [];
 
-  dortgen(a: Nokta, b: Nokta, c: Nokta, d: Nokta, r: Renk) {
+  dokulu: number[] = [];
+
+  /** `golge`: dört köşenin ışık çarpanı. Köşe diplerindeki kararmayı gölge hesabı olmadan verir. */
+  dortgen(a: Nokta, b: Nokta, c: Nokta, d: Nokta, r: Renk, golge?: [number, number, number, number]) {
     this.konum.push(...a, ...b, ...c, ...a, ...c, ...d);
-    for (let i = 0; i < 6; i++) this.renk.push(...r);
+    const doku = BETONLAR.has(r) ? 1 : 0;
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const g = golge ? golge[i] : 1;
+      this.renk.push(r[0] * g, r[1] * g, r[2] * g);
+      this.dokulu.push(doku);
+    }
   }
 
   /** Halkanın iki seviyesi arasını kapatır. */
@@ -69,7 +82,7 @@ export class Cizici {
   }
 
   bitir(): Ag {
-    return { konum: new Float32Array(this.konum), renk: new Float32Array(this.renk) };
+    return { konum: new Float32Array(this.konum), renk: new Float32Array(this.renk), dokulu: new Uint8Array(this.dokulu) };
   }
 }
 
@@ -100,8 +113,8 @@ export function tribunAgi(bloklar: Blok[]): Ag {
       const [a, b] = onKenar(s);
       const [d, e] = arkaKenar(s, sonraki).map((p) => yukselt(p, s.bas[1]));
       const ust = sonraki ? sonraki.bas[1] : s.bas[1] + 0.5;
-      c.dortgen(a, b, e, d, zemin);
-      c.dortgen(d, e, yukselt(e, ust), yukselt(d, ust), riht);
+      c.dortgen(a, b, e, d, zemin, [1.08, 1.08, 0.5, 0.5]);
+      c.dortgen(d, e, yukselt(e, ust), yukselt(d, ust), riht, [0.5, 0.5, 1.05, 1.05]);
     });
   }
 
@@ -118,10 +131,10 @@ export function tribunAgi(bloklar: Blok[]): Ag {
     const ust = siraBul(blok, s.no + 1)?.bas[1] ?? y + 0.5;
     const ara1 = y + (ust - y) / 2;
     const [m, n] = [ara(a, yukselt(d, y), 0.5), ara(b, yukselt(e, y), 0.5)];
-    c.dortgen(a, b, n, m, R.basamak);
-    c.dortgen(m, n, yukselt(n, ara1), yukselt(m, ara1), R.basamakRiht);
-    c.dortgen(yukselt(m, ara1), yukselt(n, ara1), yukselt(e, ara1), yukselt(d, ara1), R.basamak);
-    c.dortgen(yukselt(d, ara1), yukselt(e, ara1), yukselt(e, ust), yukselt(d, ust), R.basamakRiht);
+    c.dortgen(a, b, n, m, R.basamak, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(m, n, yukselt(n, ara1), yukselt(m, ara1), R.basamakRiht, [0.68, 0.68, 1, 1]);
+    c.dortgen(yukselt(m, ara1), yukselt(n, ara1), yukselt(e, ara1), yukselt(d, ara1), R.basamak, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(yukselt(d, ara1), yukselt(e, ara1), yukselt(e, ust), yukselt(d, ust), R.basamakRiht, [0.68, 0.68, 1, 1]);
   };
   for (const kat of ["alt", "ust"] as const) {
     const sirali = bloklar.filter((b) => b.kat === kat);
@@ -234,7 +247,7 @@ function koseAcikliklari(c: Cizici, alt: Blok[]) {
     }
     if (uzaklik(ust.bas, ust.son) - uzaklik(ilk.bas, ilk.son) < 2) continue;
     // Kesik blok: açıklık hangi uçtaysa duvar ve krem merdiven o yanda.
-    const solda = ilk.ilkKoltuk > 1;
+    const solda = uzaklik(ilk.bas, ust.bas) > uzaklik(ilk.son, ust.son);
     const kesik = 1 - uzaklik(ilk.bas, ilk.son) / uzaklik(ust.bas, ust.son);
     const t = kesik - pay;
     duvar(solda ? ara(e, f, -pay) : ara(e, f, 1 - t), solda ? ara(e, f, t) : ara(e, f, 1 + pay), y);

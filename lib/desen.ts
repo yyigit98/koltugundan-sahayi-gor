@@ -16,6 +16,7 @@ const HARFLER: Record<string, string[]> = {
 
 /** Harfler merdivene taşmaz: her bloğa iki harf sığar, her harf 12 koltuk genişliğindedir. */
 export const BLOKTA_HARF = 2;
+const KOLTUK_SUTUNU = 28;
 const HARF_BASI = [1, 15];
 /** Harfin 5 pikselinin koltuk sütunlarına dağılımı: 3 + 2 + 2 + 2 + 3. */
 const SUTUN_PIKSELI = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4];
@@ -30,8 +31,8 @@ export function koltukRengi(blok: Blok, desen: Desen | undefined, sira: Sira, ko
   if (!desen) return blok.renk;
   const blokSirasi = desen.bloklar.indexOf(blok.id);
   if (blokSirasi < 0) return blok.renk;
-  // Koltuk numaraları kısalan sıralarda da aynı hizada kalır.
-  const sutun = koltuk - 1;
+  // Tribün girişinde iki uçtan eşit kısalan sırada numara 1'den başlar; sütun kayar.
+  const sutun = koltuk - sira.ilkKoltuk + (KOLTUK_SUTUNU - sira.adet) / 2;
   const no = sutun < HARF_BASI[1] ? 0 : 1;
   const piksel = SUTUN_PIKSELI[sutun - HARF_BASI[no]];
   if (piksel === undefined) return blok.renk;
