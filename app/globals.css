@@ -31,8 +31,43 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
   }
 }
 
-.secici { appearance: none; background: transparent; width: 100%; font-weight: 700; cursor: pointer; }
+/* Seçim alanları: etiket üstte, seçim kutusu alanın tamamını kaplar; her yerine basılabilir. */
+.alan { position: relative; display: block; height: 3.75rem; border-radius: 14px; background: #fff; transition: box-shadow .15s; }
+.alan:hover { box-shadow: inset 0 0 0 1.5px var(--color-cizgi); }
+.alan-ad { position: absolute; z-index: 1; inset: .5rem .875rem auto; font-size: .8125rem; line-height: 1.125rem; color: var(--color-soluk); pointer-events: none; }
+.secici {
+  appearance: none; display: block; width: 100%; height: 3.75rem; padding: 1.5rem 2.25rem .375rem .875rem;
+  border: 0; border-radius: 14px; font-size: 1.0625rem; font-weight: 700; color: inherit; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d5b75' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right .75rem center / 1.125rem no-repeat;
+}
 .secici option { color: var(--color-gece); background: #fff; }
+.sayac { display: flex; }
+.sayac .alan-ad { inset-inline: 0; text-align: center; }
+.sayac .secici { padding-inline: 0; background-image: none; text-align: center; text-align-last: center; font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+.adim { display: grid; place-items: center; width: 2.75rem; border-radius: 14px; color: var(--color-lacivert); transition: background .15s; }
+.adim:enabled:hover { background: rgb(13 34 87 / .08); }
+.adim:disabled { opacity: .3; }
+
+/* Açılan liste. Desteklemeyen tarayıcı kendi listesini gösterir. */
+@supports (appearance: base-select) {
+  .secici, .secici::picker(select) { appearance: base-select; }
+  .secici { min-height: 0; align-items: center; }
+  .secici::picker-icon { display: none; }
+  .sayac .secici { justify-content: center; }
+  .secici::picker(select) {
+    margin-block: 6px; padding: 6px; border: 0; border-radius: 16px; background: #fff; color: var(--color-gece);
+    max-height: min(20rem, 60dvh); overflow-y: auto; scrollbar-width: thin;
+    box-shadow: 0 0 0 1px rgb(8 21 54 / .08), 0 16px 40px rgb(8 21 54 / .24);
+  }
+  .secici option { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: 10px; background: transparent; font-size: 1rem; font-weight: 600; }
+  .secici option::checkmark { display: none; }
+  .secici option:hover, .secici option:focus-visible { background: var(--color-zemin); }
+  .secici option:focus-visible { outline-offset: -3px; }
+  .secici option:checked { background: var(--color-lacivert); color: #fff; }
+  /* Harf ve numaralar uzun liste yerine ızgarada. */
+  .izgara:open::picker(select) { display: grid; grid-template-columns: repeat(5, 2.75rem); gap: 4px; }
+  .izgara option { justify-content: center; padding: 0; font-variant-numeric: tabular-nums; }
+}
 
 @keyframes kay { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .yukleniyor::after {

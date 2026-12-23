@@ -17,27 +17,46 @@ import { TribunAdlari } from "./TribunAdlari";
 const ILK_BLOK = "fenerium-ust-e";
 const SITE = "Koltuğundan sahayı gör";
 
-function Secici({ ad, deger, secenekler, degis, buyuk }: {
-  ad: string; deger: string | number; secenekler: [string | number, string][]; degis: (v: string) => void; buyuk?: boolean;
+type Secenek = [string | number, string];
+
+/** Tarayıcının kendi seçim kutusu; destekleyen tarayıcıda açılan liste de siteye uyar (globals.css). */
+function Secici({ ad, deger, secenekler, degis, izgara }: {
+  ad: string; deger: string | number; secenekler: Secenek[]; degis: (v: string) => void; izgara?: boolean;
 }) {
   return (
-    <label className="block border-white/25 px-3 py-2 [&:not(:first-child)]:border-l">
-      <span className="block text-sm text-white/75" aria-hidden>{ad}</span>
-      <select aria-label={ad} className={`secici ${buyuk ? "text-3xl tabular-nums" : "text-base"}`} value={deger} onChange={(e) => degis(e.target.value)}>
+    <label className="alan">
+      <span className="alan-ad" aria-hidden>{ad}</span>
+      <select aria-label={ad} className={`secici ${izgara ? "izgara" : ""}`} value={deger} onChange={(e) => degis(e.target.value)}>
         {secenekler.map(([v, m]) => <option key={v} value={v}>{m}</option>)}
       </select>
     </label>
   );
 }
 
-function Adim({ ad, eksi, arti, eksiAd, artiAd }: { ad: string; eksi: (() => void) | null; arti: (() => void) | null; eksiAd: string; artiAd: string }) {
-  const sinif = "size-11 rounded-lg border border-cizgi bg-white text-xl font-bold enabled:hover:border-lacivert disabled:opacity-35";
+/** Ortasına basınca liste açılır, yanlarındaki düğmeler birer birer ilerletir. */
+function Sayac({ ad, deger, secenekler, degis, eksi, arti, eksiAd, artiAd }: {
+  ad: string; deger: number; secenekler: Secenek[]; degis: (v: string) => void;
+  eksi: (() => void) | null; arti: (() => void) | null; eksiAd: string; artiAd: string;
+}) {
   return (
-    <div className="flex items-center gap-2">
-      <button className={sinif} aria-label={eksiAd} disabled={!eksi} onClick={eksi ?? undefined}>−</button>
-      <span className="flex-1 text-center font-semibold">{ad}</span>
-      <button className={sinif} aria-label={artiAd} disabled={!arti} onClick={arti ?? undefined}>+</button>
+    <div className="alan sayac">
+      <button className="adim" aria-label={eksiAd} disabled={!eksi} onClick={eksi ?? undefined}><Simge d="M5 12h14" /></button>
+      <label className="relative min-w-0 flex-1">
+        <span className="alan-ad" aria-hidden>{ad}</span>
+        <select aria-label={ad} className="secici izgara" value={deger} onChange={(e) => degis(e.target.value)}>
+          {secenekler.map(([v, m]) => <option key={v} value={v}>{m}</option>)}
+        </select>
+      </label>
+      <button className="adim" aria-label={artiAd} disabled={!arti} onClick={arti ?? undefined}><Simge d="M5 12h14M12 5v14" /></button>
     </div>
+  );
+}
+
+function Simge({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
   );
 }
 
@@ -127,7 +146,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
     }
   };
 
-  const ikincil = "min-h-11 rounded-lg border border-cizgi bg-white px-3 font-semibold hover:border-lacivert disabled:opacity-40";
+  const ikincil = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-[0.9375rem] font-semibold whitespace-nowrap text-lacivert transition-colors hover:bg-lacivert/8 disabled:opacity-40";
   const ustDugme = "min-h-11 rounded-lg bg-white/95 px-4 font-semibold shadow-sm hover:bg-white aria-pressed:bg-lacivert aria-pressed:text-white";
 
   return (
@@ -183,42 +202,47 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
         <div id="secim-govde" className="govde bg-zemin" data-acik={acik}>
           <div className="space-y-4 p-4 min-[900px]:px-6">
             {hata && <p role="alert" className="rounded-lg bg-[#fff0b8] px-4 py-3 font-medium text-gece">{hata}</p>}
-            <div className="overflow-hidden rounded-xl bg-lacivert text-white">
-              <div className="grid grid-cols-[1.7fr_1fr] border-b-2 border-dashed border-white/40">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="col-span-2">
                 <Secici ad="Tribün" deger={blok.tribun} degis={(v) => tribunKatSec(v as Tribun, blok.kat)} secenekler={Object.entries(TRIBUN_SECENEGI)} />
-                <Secici ad="Kat" deger={blok.kat} degis={(v) => tribunKatSec(blok.tribun, v as Kat)} secenekler={Object.entries(KAT_ADI).filter(([k]) => bloklar.some((b) => b.tribun === blok.tribun && b.kat === k))} />
               </div>
-              <div className="grid grid-cols-3 text-sari">
-                {loca ? (
-                  <Secici
-                    buyuk ad={loca.grup.etiket} deger={loca.x} degis={(v) => sec({ ...secim, koltuk: Number(v) * loca.grup.koltuk + loca.koltuk })}
-                    secenekler={Array.from({ length: loca.grup.adet }, (_, i) => [i, loca.grup.ad(i)])}
-                  />
-                ) : (
-                  <Secici
-                    buyuk ad="Blok" deger={blok.id} degis={blokSec}
-                    secenekler={bloklar.filter((b) => b.tribun === blok.tribun && b.kat === blok.kat).map((b) => [b.id, b.harf])}
-                  />
-                )}
+              <Secici ad="Kat" deger={blok.kat} degis={(v) => tribunKatSec(blok.tribun, v as Kat)} secenekler={Object.entries(KAT_ADI).filter(([k]) => bloklar.some((b) => b.tribun === blok.tribun && b.kat === k))} />
+              {loca ? (
                 <Secici
-                  buyuk ad="Sıra" deger={secim.sira} degis={(v) => sec(sinirla(blok, Number(v), secim.koltuk))}
-                  secenekler={siralar.map((s) => [s.no, String(s.no)])}
+                  izgara ad={loca.grup.etiket} deger={loca.x} degis={(v) => sec({ ...secim, koltuk: Number(v) * loca.grup.koltuk + loca.koltuk })}
+                  secenekler={Array.from({ length: loca.grup.adet }, (_, i) => [i, loca.grup.ad(i)])}
                 />
+              ) : (
                 <Secici
-                  buyuk ad="Koltuk" deger={secim.koltuk} degis={(v) => sec({ ...secim, koltuk: Number(v) })}
-                  secenekler={loca
-                    ? Array.from({ length: loca.grup.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
-                    : Array.from({ length: sira.adet }, (_, i) => [sira.ilkKoltuk + i, String(sira.ilkKoltuk + i)])}
+                  izgara ad="Blok" deger={blok.id} degis={blokSec}
+                  secenekler={bloklar.filter((b) => b.tribun === blok.tribun && b.kat === blok.kat).map((b) => [b.id, b.harf])}
                 />
-              </div>
+              )}
+              <Sayac
+                ad="Sıra" deger={secim.sira} degis={(v) => sec(sinirla(blok, Number(v), secim.koltuk))}
+                secenekler={siralar.map((s) => [s.no, String(s.no)])}
+                eksiAd="Öndeki sıra" artiAd="Arkadaki sıra" eksi={siraGit(siraNo - 1)} arti={siraGit(siraNo + 1)}
+              />
+              <Sayac
+                ad="Koltuk" deger={secim.koltuk} degis={(v) => sec({ ...secim, koltuk: Number(v) })}
+                secenekler={loca
+                  ? Array.from({ length: loca.grup.koltuk }, (_, i) => [secim.koltuk - loca.koltuk + 1 + i, String(i + 1)])
+                  : Array.from({ length: sira.adet }, (_, i) => [sira.ilkKoltuk + i, String(sira.ilkKoltuk + i)])}
+                eksiAd="Önceki koltuk" artiAd="Sonraki koltuk" eksi={koltukGit(secim.koltuk - 1)} arti={koltukGit(secim.koltuk + 1)}
+              />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Adim ad="Sıra" eksiAd="Öndeki sıra" artiAd="Arkadaki sıra" eksi={siraGit(siraNo - 1)} arti={siraGit(siraNo + 1)} />
-              <Adim ad="Koltuk" eksiAd="Önceki koltuk" artiAd="Sonraki koltuk" eksi={koltukGit(secim.koltuk - 1)} arti={koltukGit(secim.koltuk + 1)} />
+            <div className="rounded-2xl bg-white p-3">
+              <MiniPlan secili={blok.id} sec={blokSec} />
+              <dl className="mt-2 grid grid-cols-[1.5fr_1fr] gap-2 border-t border-cizgi/60 px-1 pt-3">
+                {[["Saha merkezine uzaklık", olcu.uzaklik], ["Göz hizası", olcu.yukseklik]].map(([k, v]) => (
+                  <div key={k} className="flex flex-col-reverse">
+                    <dt className="text-sm text-soluk">{k}</dt>
+                    <dd className="text-xl leading-tight font-bold tabular-nums">≈ {Math.round(Number(v))} m</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-            <MiniPlan secili={blok.id} sec={blokSec} />
             <p className="text-sm leading-relaxed text-soluk">
-              Bu koltuk saha merkezine yaklaşık {Math.round(olcu.uzaklik)} m uzakta, göz hizası {Math.round(olcu.yukseklik)} m yukarıda.{" "}
               {ad} {loca ? `katında ${loca.grup.adet} ${loca.grup.etiket.toLocaleLowerCase("tr")}` : `blokta ${siralar.length} sıra`}, {blokAdedi(blok)} koltuk var.
               {!blok.dogrulandi && " Sayılar yaklaşık. Sıra 1 sahaya en yakın sıradır; numaralar biletindekiyle birebir eşleşmeyebilir."}
             </p>
@@ -228,19 +252,19 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-cizgi p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[900px]:px-6 min-[900px]:py-4">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-1 border-t border-cizgi bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[900px]:px-6 min-[900px]:pt-4 min-[900px]:pb-3">
           <button
-            className="col-span-2 min-h-12 rounded-lg bg-sari px-4 text-lg font-extrabold hover:bg-[#ffdc4d]"
+            className="col-span-2 min-h-13 rounded-xl bg-sari px-4 text-lg font-bold transition-colors hover:bg-[#ffdc4d] active:bg-[#f5c600]"
             onClick={() => { setAcik(false); sec(secim, koltukta ? "genel" : "koltuk"); }}
           >
             {koltukta ? "Stadyumun tamamına dön" : "Bu koltuktan gör"}
           </button>
-          <button className={ikincil} onClick={paylas}>Bağlantıyı paylaş</button>
+          <button className={ikincil} onClick={paylas}><Simge d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1" />Bağlantıyı paylaş</button>
           <button
             className={ikincil} disabled={!hazir}
             onClick={async () => (await import("@/lib/kart")).kartIndir(tamAd, `Yaklaşık manzara · Saha merkezine ${Math.round(olcu.uzaklik)} m`, `${secim.blok}-${secim.sira}-${secim.koltuk}.png`)}
           >
-            Görseli indir
+            <Simge d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />Görseli indir
           </button>
         </div>
       </aside>
