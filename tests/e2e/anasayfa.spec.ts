@@ -40,7 +40,11 @@ test("ana sayfada tekerlek sayfayı kaydırır, sayfa durunca çizim de durur", 
 });
 
 test("ana sayfadan seçilen koltuk açılır, geri dönünce tur yeniden kurulur", async ({ page }) => {
+  const hatalar: string[] = [];
+  page.on("pageerror", (e) => hatalar.push(e.message));
   await page.goto("/");
+  // Sahne kurulmuşken geçilir: tur kamerası sayfa sökülürken de çalışır.
+  await sahne(page);
   await page.locator("polygon[data-blok=kuzey-ust-c]").click();
   await page.getByLabel("Sıra", { exact: true }).selectOption("5");
   await page.getByRole("button", { name: "Sonraki koltuk" }).click();
@@ -52,6 +56,7 @@ test("ana sayfadan seçilen koltuk açılır, geri dönünce tur yeniden kurulur
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Koltuğundan sahayı gör.");
   await sahne(page);
   await expect(page.locator("canvas")).toHaveCount(1);
+  expect(hatalar).toEqual([]);
 });
 
 test("WebGL yoksa ana sayfa yine okunur ve plan çalışır", async ({ page }) => {

@@ -24,6 +24,8 @@ export default function AnlatiKamera() {
     const sakin = matchMedia("(prefers-reduced-motion: reduce)");
     const oku = () => {
       const boy = adimlar[1].offsetTop - adimlar[0].offsetTop;
+      // Başka sayfaya geçerken bölümler sökülmüş olur; ölçüleri sıfırdır.
+      if (!boy) return;
       const t = Math.min(adimlar.length - 1, Math.max(0, (scrollY - adimlar[0].offsetTop) / boy));
       hedef.current = sakin.matches ? Math.round(t) : t;
       if (simdi.current < 0 || sakin.matches) simdi.current = hedef.current;
