@@ -226,6 +226,11 @@ test("çatı yazısı: her harfe bir dilim düşer, iki yazı da aynı yönden d
     assert.ok([...y.metin].length <= YAZI_GOZU[0]);
     assert.ok([...y.metin].length <= catiDilimleri().filter((d) => d.kenar === y.kenar).length);
   }
+  // Tavandaki gölge aynı harfleri taşır ve üstteki yazının altında kalır.
+  const [ust, alt] = [catiYaziYuzleri(), catiYaziYuzleri(true)];
+  const y = (k: number[]) => k.filter((_, i) => i % 3 === 1);
+  assert.equal(ust.uv.length, alt.uv.length * 40);
+  assert.ok(Math.max(...y(alt.konum)) < Math.max(...y(ust.konum)));
   const { konum, uv } = catiYaziYuzleri();
   // Fenerium tarafından (-z) bakınca sağ -x, yukarı +z'dir; u ve v de o yönlerde artmalı.
   for (let i = 0; i < konum.length / 9; i += 2) {

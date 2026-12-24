@@ -3,11 +3,13 @@
 @theme inline {
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --color-lacivert: #0d2257;
-  --color-gece: #081536;
+  --color-gece: #090c23;
   --color-sari: #ffd21f;
-  --color-zemin: #eef2f7;
-  --color-cizgi: #c5cfdd;
-  --color-soluk: #4d5b75;
+  --color-zemin: #090c23;
+  --color-yuzey: #141a3b;
+  --color-yuzey-2: #222b5a;
+  --color-cizgi: #2a3365;
+  --color-soluk: #aab4da;
 }
 
 /* genis: masaüstü ve tablet. yatay: yan çevrilmiş telefon. İkisi de değilse dik telefon. */
@@ -19,8 +21,10 @@ html, body { height: 100%; overscroll-behavior: none; }
 button, select, a { touch-action: manipulation; }
 button, canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body { -webkit-tap-highlight-color: transparent; }
-body { background: var(--color-zemin); color: var(--color-gece); font-family: var(--font-sans); }
-:focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; }
+body { background: var(--color-zemin); color: #fff; font-family: var(--font-sans); }
+/* Archivo'nun geniş kesimi: başlıklar ve büyük rakamlar. */
+.genis-yazi { font-stretch: 118%; letter-spacing: -.02em; text-wrap: balance; }
+:focus-visible { outline: 3px solid #8fb0ff; outline-offset: 2px; }
 
 /* Telefonda başlık / sahne / alt çubuk; geniş ekranda solda panel, sağda sahne. */
 .uygulama {
@@ -30,7 +34,7 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
 .govde[data-acik="false"] { display: none; }
 .govde {
   position: absolute; inset: auto 0 100%; max-height: 58dvh; overflow-y: auto;
-  border-radius: 14px 14px 0 0; box-shadow: 0 -12px 32px rgb(8 21 54 / .22);
+  border-radius: 14px 14px 0 0; box-shadow: 0 -16px 40px rgb(0 0 0 / .5);
 }
 /* Telefonda koltuktayken başlık yalnızca ekran okuyucuya kalır; aynı bilgi plakada ve çubukta var. */
 @media (max-width: 899px), (max-height: 500px) {
@@ -49,20 +53,20 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
 }
 
 /* Seçim alanları: etiket üstte, seçim kutusu alanın tamamını kaplar; her yerine basılabilir. */
-.alan { position: relative; display: block; height: 3.75rem; border-radius: 14px; background: #fff; transition: box-shadow .15s; }
+.alan { position: relative; display: block; height: 3.75rem; border-radius: 14px; background: var(--color-yuzey); transition: box-shadow .15s; }
 .alan:hover { box-shadow: inset 0 0 0 1.5px var(--color-cizgi); }
 .alan-ad { position: absolute; z-index: 1; inset: .5rem .875rem auto; font-size: .8125rem; line-height: 1.125rem; color: var(--color-soluk); pointer-events: none; }
 .secici {
   appearance: none; display: block; width: 100%; height: 3.75rem; padding: 1.5rem 2.25rem .375rem .875rem;
   border: 0; border-radius: 14px; font-size: 1.0625rem; font-weight: 700; color: inherit; cursor: pointer;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d5b75' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right .75rem center / 1.125rem no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab4da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right .75rem center / 1.125rem no-repeat;
 }
-.secici option { color: var(--color-gece); background: #fff; }
+.secici option { color: #fff; background: var(--color-yuzey); }
 .sayac { display: flex; }
 .sayac .alan-ad { inset-inline: 0; text-align: center; }
 .sayac .secici { padding-inline: 0; background-image: none; text-align: center; text-align-last: center; font-size: 1.375rem; font-variant-numeric: tabular-nums; }
-.adim { display: grid; place-items: center; width: 2.75rem; border-radius: 14px; color: var(--color-lacivert); transition: background .15s; }
-.adim:enabled:hover { background: rgb(13 34 87 / .08); }
+.adim { display: grid; place-items: center; width: 2.75rem; border-radius: 14px; color: #fff; transition: background .15s; }
+.adim:enabled:hover { background: rgb(255 255 255 / .1); }
 .adim:disabled { opacity: .3; }
 
 /* Açılan liste. Desteklemeyen tarayıcı kendi listesini gösterir. */
@@ -72,15 +76,15 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
   .secici::picker-icon { display: none; }
   .sayac .secici { justify-content: center; }
   .secici::picker(select) {
-    margin-block: 6px; padding: 6px; border: 0; border-radius: 16px; background: #fff; color: var(--color-gece);
+    margin-block: 6px; padding: 6px; border: 0; border-radius: 16px; background: var(--color-yuzey); color: #fff;
     max-height: min(20rem, 60dvh); overflow-y: auto; scrollbar-width: thin;
-    box-shadow: 0 0 0 1px rgb(8 21 54 / .08), 0 16px 40px rgb(8 21 54 / .24);
+    box-shadow: 0 0 0 1px var(--color-cizgi), 0 20px 48px rgb(0 0 0 / .55);
   }
   .secici option { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: 10px; background: transparent; font-size: 1rem; font-weight: 600; }
   .secici option::checkmark { display: none; }
-  .secici option:hover, .secici option:focus-visible { background: var(--color-zemin); }
+  .secici option:hover, .secici option:focus-visible { background: var(--color-yuzey-2); }
   .secici option:focus-visible { outline-offset: -3px; }
-  .secici option:checked { background: var(--color-lacivert); color: #fff; }
+  .secici option:checked { background: var(--color-sari); color: var(--color-gece); }
   /* Harf ve numaralar uzun liste yerine ızgarada. */
   .izgara:open::picker(select) { display: grid; grid-template-columns: repeat(5, 2.75rem); gap: 4px; }
   .izgara option { justify-content: center; padding: 0; font-variant-numeric: tabular-nums; }
@@ -88,7 +92,7 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
 
 @keyframes kay { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .yukleniyor::after {
-  content: ""; display: block; width: 33%; height: 100%; background: var(--color-lacivert);
+  content: ""; display: block; width: 33%; height: 100%; background: var(--color-sari);
   animation: kay 1.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .yukleniyor::after { animation: none; width: 100%; opacity: .5; } }
@@ -97,3 +101,23 @@ body { background: var(--color-zemin); color: var(--color-gece); font-family: va
 @keyframes otur { from { transform: perspective(500px) rotateX(-88deg); opacity: 0; } 60% { transform: perspective(500px) rotateX(9deg); opacity: 1; } to { transform: none; } }
 .plaka { transform-origin: 50% 0; animation: otur .5s .75s cubic-bezier(.3, .7, .3, 1) backwards; }
 @media (prefers-reduced-motion: reduce) { .plaka { animation: none; } }
+
+/* Ana sayfa */
+html:has(.anasayfa) { scroll-behavior: smooth; scroll-padding-top: 4rem; }
+@media (prefers-reduced-motion: reduce) { html:has(.anasayfa) { scroll-behavior: auto; } }
+/* Forma çubukları */
+.cubuklu { background: repeating-linear-gradient(90deg, var(--color-sari) 0 1.5rem, var(--color-lacivert) 1.5rem 3rem); }
+/* Bölümler ekrana girerken belirir; desteklemeyen tarayıcıda ve "hareketi azalt" açıkken hep görünür. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes belir { from { opacity: 0; translate: 0 2.5rem; } }
+    .belir { animation: belir linear both; animation-timeline: view(); animation-range: entry 5% entry 65%; }
+    @keyframes adim { 0% { opacity: 0; translate: 0 4rem; } 35%, 65% { opacity: 1; translate: 0; } 100% { opacity: 0; translate: 0 -4rem; } }
+    .adim-metni { animation: adim linear both; animation-timeline: view(); animation-range: cover 10% cover 90%; }
+  }
+}
+/* Anlatıda metnin arkasını koyultur: geniş ekranda soldan, telefonda alttan. Alt kenar sonraki bölüme karışır. */
+.perde { background: linear-gradient(0deg, var(--color-gece) 4%, rgb(9 12 35 / .82) 30%, transparent 58%); }
+@media (min-width: 900px) and (min-height: 501px) {
+  .perde { background: linear-gradient(0deg, var(--color-gece), rgb(9 12 35 / .55) 22%, transparent 45%), linear-gradient(90deg, rgb(9 12 35 / .88), rgb(9 12 35 / .5) 30%, transparent 52%); }
+}

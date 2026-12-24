@@ -130,11 +130,15 @@ test("seçim yalnızca klavyeyle yapılır", async ({ page }) => {
   await page.goto("/stadyum");
   await hazir(page);
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Ana sayfa" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Çatı" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "LED" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Dış cephe" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Gündüz ışığına geç" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Tribün")).toBeFocused();
   await page.keyboard.type("Mar");
@@ -350,7 +354,7 @@ test("dış cephe: girişler sokaktan açılır, bağlantı ve geri tuşu çalı
   await page.getByRole("button", { name: "Dış cephe" }).click();
   await expect(page).toHaveURL(/\?nokta=fenerium$/);
   const nav = page.getByRole("navigation", { name: "Dış cephe noktaları" });
-  for (const [ad, id] of [["Kulüp girişi", "kulup-girisi"], ["Fenerium Maraton", "fenerium-maraton"], ["Güney cephe", "guney-cephe"]]) {
+  for (const [ad, id] of [["Kulüp girişi", "kulup-girisi"], ["Fener", "fener"], ["Atatürk", "ataturk"], ["Heykeller", "heykeller"], ["Fenerium Maraton", "fenerium-maraton"], ["Güney cephe", "guney-cephe"]]) {
     await nav.getByRole("button", { name: ad, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`nokta=${id}$`));
     await expect(page.locator("[data-nokta]")).toContainText(ad);

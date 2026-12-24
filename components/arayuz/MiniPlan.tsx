@@ -28,8 +28,8 @@ export const MiniPlan = memo(function MiniPlan({ secili, sec }: { secili: string
       {cokgenler.filter((c) => !c.loca || c.id === secili).sort((a, b) => Number(a.loca) - Number(b.loca)).map((c) => (
         <polygon
           key={c.id} points={c.nokta} onClick={() => sec(c.id)} data-blok={c.id}
-          className={`cursor-pointer stroke-white stroke-[1.2] [stroke-linejoin:round] transition-colors ${
-            c.id === secili ? "fill-sari" : c.ust ? "fill-lacivert hover:fill-[#2c55b8]" : "fill-[#3f5f9e] hover:fill-[#2c55b8]"
+          className={`cursor-pointer stroke-yuzey stroke-[1.4] [stroke-linejoin:round] transition-colors ${
+            c.id === secili ? "fill-sari" : c.ust ? "fill-[#2b479f] hover:fill-white" : "fill-[#5877cf] hover:fill-white"
           }`}
         >
           <title>{c.ad}</title>

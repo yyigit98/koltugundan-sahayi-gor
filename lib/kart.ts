@@ -11,7 +11,7 @@ export async function kartIndir(baslik: string, alt: string, dosya: string) {
   const olcek = Math.max(G / kaynak.width, (Y - SERIT) / kaynak.height);
   const [sg, sy] = [G / olcek, (Y - SERIT) / olcek];
   c.drawImage(kaynak, (kaynak.width - sg) / 2, (kaynak.height - sy) / 2, sg, sy, 0, 0, G, Y - SERIT);
-  c.fillStyle = "#0d2257";
+  c.fillStyle = "#090c23";
   c.fillRect(0, Y - SERIT, G, SERIT);
   c.fillStyle = "#ffd21f";
   c.fillRect(0, Y - SERIT, G, 8);

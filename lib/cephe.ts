@@ -1,4 +1,5 @@
 import { halka, KESIT } from "./halka.ts";
+import { ATATURK, HEYKEL, heykelYerleri } from "./peyzaj.ts";
 import type { Nokta } from "./tipler.ts";
 import { type Ag, Cizici, onalti, R } from "./yapi.ts";
 
@@ -251,6 +252,16 @@ function feneriumCephesi(f: Yuz) {
   for (const y of [13, 17.4, 21.8]) for (let x = s0 + 2; x + 10 < f.boy; x += 13) f.camSeridi(x, x + 10, y, y + 1.9, 0.16, 1.45);
 }
 
+/** Stadyum adının yazdığı levhalar: [en, [alt, üst]], metre. Oranları CEPHE_ATLAS'taki parçalarla aynıdır. */
+const KULE_TABELA: [number, [number, number]] = [19.4, [21.8, 30.95]];
+const KALE_TABELA: [number, [number, number]] = [53, [26.1, 31.59]];
+const ANTRASIT = onalti(0x565a5f);
+/** Yüzden öne çıkan levhanın gövdesi; yazısı cepheYazilari'ndadır. */
+function levhaGovdesi(f: Yuz, [en, [y0, y1]]: [number, [number, number]], o0: number, o1: number) {
+  const o = f.boy / 2;
+  f.kutu(o - en / 2 - 0.15, o + en / 2 + 0.15, y0 - 0.15, y1 + 0.15, o0, o1, ANTRASIT);
+}
+
 /** Kale arkası: üstte beyaz pano kuşağı, altında lacivert cam, zeminde kapılar ve dış merdivenler. */
 function kaleCephesi(f: Yuz) {
   const L = f.boy;
@@ -258,6 +269,7 @@ function kaleCephesi(f: Yuz) {
   f.yatay(0, L, 32.6, -1.4, 0.2, R.kule);
   const n = Math.round(L / 4.6);
   for (let i = 0; i < n; i++) f.kutu((i * L) / n + 0.12, ((i + 1) * L) / n - 0.12, 25.8, 32, -0.3, 0.3, C.beyaz);
+  levhaGovdesi(f, KALE_TABELA, 0.3, 1);
   f.kutu(0, L, 23, 25.4, 0, 0.9, C.koyuPanel);
   f.levha(0, L, 14.5, 23, 0, onalti(0x14306b), [0.8, 0.8, 1.15, 1.15]);
   for (let x = 0; x <= L; x += 3) f.levha(x - 0.04, x + 0.04, 14.5, 23, 0.04, C.silme);
@@ -299,8 +311,26 @@ function koseCephesi(f: Yuz, kule: boolean) {
   f.levha(0, f.boy, 0, 32.6, 0.9, R.tas);
   f.yatay(0, f.boy, 32.6, -1.4, 0.9, R.tas);
   for (const x of [0, f.boy]) f.kutu(x - 0.01, x + 0.01, 0, 32.6, -1, 0.9, R.tas);
+  levhaGovdesi(f, KULE_TABELA, 0.9, 1.7);
   for (let y = 1.4; y < 32; y += 1.4) f.levha(0, f.boy, y, y + 0.035, 0.92, C.silme);
   for (let x = 1.4; x < f.boy; x += 1.4) f.levha(x, x + 0.035, 0, 32.6, 0.92, C.silme);
+}
+
+/** Migros'un solunda öne çıkan kule: caddeye uzaklığı `o`, dikey "FENERBAHÇE" yazısının başladığı yer `x`. */
+const KULE = { en: 8.2, x: 6.3, o: 3.5, boy: 14.4 };
+function migrosYani(f: Yuz) {
+  const { en, x, o, boy } = KULE;
+  f.kutu(0, en, 0, boy, 0, o, C.koyuPanel);
+  f.kaplama(0, en, 3.4, boy, o + 0.05, C.koyuPanel, 2, 1.8);
+  f.levha(0.5, x - 0.4, 6.2, boy - 0.5, o + 0.12, onalti(0x14234f));
+  f.levha(0.5, x - 0.4, 0, 3, o + 0.08, C.camKoyu, [1.4, 1.4, 0.9, 0.9]);
+  for (let k = 0.5; k < x - 0.4; k += 1.3) f.levha(k, k + 0.07, 0, 3, o + 0.12, C.cerceve);
+  f.kutu(0.3, x - 0.3, 3, 4.3, o, o + 0.3, C.beyaz);
+  f.kaplama(x, x + 1.7, 0, boy, o + 0.3, C.panel, 1.7, 1.6);
+  for (const k of [x, x + 1.7]) f.kutu(k - 0.01, k + 0.01, 0, boy, o, o + 0.3, C.panel);
+  // Migros'un vitrini: turuncu alınlık ve cam kapılar.
+  f.kutu(en, f.boy, 3, 3.3, 0, 1.1, onalti(0xe8722a));
+  for (const a of [10, 19]) kapi(f, a, a + 3, 2.6, 0.06);
 }
 
 /** Recep Peker Caddesi ile Şefikbey Sokak arasındaki alçak ek bina; OpenStreetMap'teki taban. */
@@ -322,6 +352,7 @@ function ekBina(c: Cizici) {
     f.levha(0, L, 4.7, 5.6, 0, C.koyuPanel);
     for (let x = 1; x + 2 < L; x += 3.2) f.menfez(x, x + 2, 4.75, 5.5, 0.2);
     if (cadde) return caddeKati(f);
+    if (i === 6) migrosYani(f);
     f.kaplama(0, L, 3.3, 4.7, 0.1, C.panel, 2.4, 1.4);
     f.levha(0, L, 0, 3.3, 0, C.camKoyu, [1.3, 1.3, 0.9, 0.9]);
     for (let x = 0; x < L; x += 5.6) f.kutu(x, Math.min(L, x + 0.7), 0, 3.3, 0, 0.2, C.panel);
@@ -404,11 +435,14 @@ export function cepheAgi(): Ag {
 
 /** Atlastaki parçalar: x, y, en, boy (piksel). Görseli scripts/led-uret.mjs üretir. */
 export const CEPHE_ATLAS = {
-  boyut: [2048, 1024],
+  boyut: [2048, 1536],
   fenerium: [0, 0, 1024, 150], feneriumMavi: [1024, 0, 1024, 150],
-  stadKoyu: [0, 156, 1024, 90], stadAcik: [1024, 156, 1024, 90],
+  stadKoyu: [0, 156, 1024, 90],
   giris: [0, 252, 256, 76], cikis: [256, 252, 256, 76], k29: [512, 252, 256, 76], k30: [768, 252, 256, 76], k31: [1024, 252, 256, 76],
-  vitrin: [0, 340, 1024, 440], afis: [1030, 340, 1012, 440], kale: [0, 790, 2048, 200],
+  alex: [1280, 252, 256, 76], lefter: [1536, 252, 256, 76], can: [1792, 252, 256, 76],
+  dikey: [1024, 156, 1020, 90], migros: [1572, 1000, 470, 90], eda: [1572, 1100, 256, 76], ataturk: [1572, 1190, 470, 76],
+  vitrin: [0, 340, 1024, 440], afis: [1030, 340, 1012, 440], kale: [0, 782, 2048, 212],
+  tabela: [0, 1000, 1060, 500], amblem: [1066, 1000, 500, 500],
 } as const;
 type Parca = Exclude<keyof typeof CEPHE_ATLAS, "boyut">;
 
@@ -439,11 +473,23 @@ export function cepheYazilari() {
   KAPILAR.forEach(([a, b], i) => as(m, (["k29", "k30", "k31"] as const)[i], X((a + b) / 2 - 0.95), X((a + b) / 2 + 0.95), 3.1, 3.66, -2.02));
   as(m, "afis", X(34), X(38), 5, 13, 1.68, [0.02, 0.24]);
 
-  for (const k of [3, 9]) { const f = kenarYuzu(bos, k); as(f, "kale", 4, f.boy - 4, 26, 31.8, 0.34); }
+  for (const k of [3, 9]) { const f = kenarYuzu(bos, k); const o = f.boy / 2; as(f, "kale", o - KALE_TABELA[0] / 2, o + KALE_TABELA[0] / 2, ...KALE_TABELA[1], 1.02); }
   for (const k of [1, 5, 7, 11]) {
     const f = kenarYuzu(bos, k);
-    as(f, "stadAcik", 1, f.boy - 1, 26, 26 + ((f.boy - 2) * 90) / 1024, 0.98);
-    as(f, "afis", 1.6, f.boy - 1.6, 13, 13 + ((f.boy - 3.2) * 440) / 1012, 0.98);
+    const o = f.boy / 2;
+    as(f, "tabela", o - KULE_TABELA[0] / 2, o + KULE_TABELA[0] / 2, ...KULE_TABELA[1], 1.72);
+    as(f, "amblem", o - 5.4, o + 5.4, 10.75, 21.55, 0.98);
+    // Küçüğü tabelanın tepesinde, üst kenarı aşarak durur.
+    as(f, "amblem", o - 1.9, o + 1.9, 30.3, 34.1, 1.8);
   }
+  // Heykel kaidelerindeki adlar.
+  const ad = ([x, z]: readonly number[], [fx, fz]: readonly number[], o: number, parca: Parca, en: number, y: number) =>
+    as(new Yuz(bos, [x + fx * o - fz, 0, z + fz * o + fx], [x + fx * o + fz, 0, z + fz * o - fx]), parca, 1 - en / 2, 1 + en / 2, y, y + (en * CEPHE_ATLAS[parca][3]) / CEPHE_ATLAS[parca][2], 0);
+  heykelYerleri().slice(0, 4).forEach((yer, i) => ad(yer, HEYKEL.one, 0.94, (["eda", "alex", "lefter", "can"] as const)[i], 1.1, 1.65));
+  ad(ATATURK.yer, ATATURK.one, 0.86, "ataturk", 1.4, 1.3);
+  // Migros ve yanındaki kulenin yazıları.
+  const y = new Yuz(bos, nk(EK[6]), nk(EK[7]));
+  as(y, "migros", 17, 26, 3.35, 3.35 + (9 * 90) / 470, 0.5);
+  for (let i = 0; i < 10; i++) as(y, "dikey", KULE.x + 0.35, KULE.x + 1.35, 12.7 - i, 13.6 - i, KULE.o + 0.36, [i / 10, (i + 1) / 10]);
   return { konum, uv };
 }

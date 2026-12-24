@@ -65,9 +65,13 @@ export const CATI_YAZILARI = [
 /** Yazı görselindeki göz sayısı (yatay, dikey). */
 export const YAZI_GOZU = [13, 2] as const;
 
-export function catiYaziYuzleri() {
+/**
+ * `tavan`: yazının tribünden görünen gölgesi. Yastıkların içine çökmez, dikişlerin hizasında düz
+ * durur; yoksa yandan bakınca dikişler harfleri keser.
+ */
+export function catiYaziYuzleri(tavan = false) {
   const konum: number[] = [], uv: number[] = [];
-  const [NS, NR] = [8, 5];
+  const [NS, NR] = tavan ? [1, 1] : [8, 5];
   for (const y of CATI_YAZILARI) {
     const dilimler = catiDilimleri().filter((x) => x.kenar === y.kenar);
     const harfler = [...y.metin];
@@ -79,8 +83,9 @@ export function catiYaziYuzleri() {
       const nokta = (a: number, b: number) => {
         const s = 0.1 + 0.8 * (y.ters ? 1 - a : a);
         const o = y.ters ? 1 - b : b;
-        const p = yastik(dilim, s, KESIT.cati.onD + y.d[0] + (y.d[1] - y.d[0]) * o);
-        konum.push(p[0], p[1] + 0.18, p[2]);
+        const d = KESIT.cati.onD + y.d[0] + (y.d[1] - y.d[0]) * o;
+        const p = tavan ? halkada(d, catiKotu(d) - 0.12, dilim.kenar, dilim.t0 + (dilim.t1 - dilim.t0) * s) : yastik(dilim, s, d);
+        konum.push(p[0], p[1] + (tavan ? 0 : 0.18), p[2]);
         uv.push((i + a) / YAZI_GOZU[0], 1 - (y.satir + 1 - b) / YAZI_GOZU[1]);
       };
       for (let j = 0; j < NS; j++) for (let k = 0; k < NR; k++) {

@@ -11,7 +11,7 @@ export function TribunAdlari({ secili, sec }: { secili: Tribun | null; sec: (t: 
   return (Object.keys(AD) as Tribun[]).map((t) => (
     <button
       key={t} id={`ad-${t}`} aria-hidden tabIndex={-1} onClick={() => sec(t)}
-      className={`absolute top-0 left-0 rounded-md bg-white/85 px-2 py-0.5 text-sm font-semibold whitespace-nowrap opacity-0 transition-opacity hover:bg-white genis:text-lg ${t === secili ? "text-gece underline decoration-sari decoration-4 underline-offset-4" : "text-gece/80"}`}
+      className={`absolute top-0 left-0 rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap opacity-0 transition-opacity genis:text-base ${t === secili ? "bg-sari text-gece" : "bg-gece/75 text-white hover:bg-yuzey-2"}`}
     >
       {AD[t]}
     </button>

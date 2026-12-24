@@ -1,11 +1,13 @@
 # Koltuğundan sahayı gör
 
-Şükrü Saracoğlu Stadyumu'nda koltuk seçip sahayı oradan 3B gösteren, tamamen statik Next.js sitesi. Resmî site değildir; Fenerbahçe SK ile bağlantısı yoktur.
+Chobani Stadyumu'nda (Fenerbahçe Şükrü Saracoğlu Spor Kompleksi) koltuk seçip sahayı oradan 3B gösteren, tamamen statik Next.js sitesi. Resmî site değildir; Fenerbahçe SK ile bağlantısı yoktur.
 
 | Stadyumun tamamı | Koltuktan görünüm |
 | --- | --- |
 | ![Stadyumun ve çevresinin üstten görünümü](docs/genel.webp) | ![Maraton Alt E bloktan sahanın görünümü](docs/koltuk.webp) |
 
+- Ana sayfada, kaydırdıkça çatısı kalkan ve bir koltukta biten stadyum turu; oturma planı, rakamlar ve tarihçe.
+- Gece ve gündüz ışığı.
 - 71 blokta 47.196 seçilebilir koltuk; her koltuğun paylaşılabilir bağlantısı var.
 - Koltuğun üzerine gelince bilgi, seçince canlı bakış yönü ve dürbün.
 - Sokaktan 360° dış cephe: iki Fenerium mağazası, kulüp ve Maraton girişleri, iki kale arkası (`/stadyum?nokta=fenerium`).
@@ -44,10 +46,12 @@ npm run dev        # http://localhost:3000
 - `lib/loca.ts`: iki katlı loca terasları ve loca numaraları.
 - `lib/cephe.ts`: dış cephe, ek bina, mağazalar ve girişler; `lib/sokak.ts`: yol, kaldırım, araçlar (yalnızca Dış cephe açılınca iner). Bakış noktaları `lib/noktalar.ts` içindedir. Yerler sokak görüntülerinden yaklaşık çıkarıldı.
 - `lib/ayrinti.ts`: ince ayrıntılar (parmaklık, korkuluk, kulübe, tünel, kale, sıra ve koltuk numaraları).
+- `lib/peyzaj.ts`: deniz feneri ve bahçesi, stat önündeki heykeller (Eda Erdem, Alex, Lefter, Can Bartu, Atatürk) ve boş beşinci kaide, duraklar. Değişince `npm run cephe`.
 - `lib/donanim.ts`: Fenerium orta girişi, yayın kabini, deplasman ayırıcısı, örtüler ve çatı altı taşıyıcıları.
 - `components/sahne/yorunge.ts`: döndürme ve yakınlaşma; hazır OrbitControls yerine kullanılan küçük sürüm.
 - `components/sahne/`: 3B sahne. Yeni bir JSX etiketi kullanınca `Tuval.tsx` içindeki `extend` listesine ekle.
 - `components/arayuz/`: seçim paneli ve plan.
+- `app/page.tsx`, `components/anasayfa/`: ana sayfa. Turun kamera durakları `lib/anlati.ts` içindedir, metinleri `Anlati.tsx` içinde; ikisi aynı sayıda olmalı.
 
 Maraton ve Fenerium 9'ar blok (A-I). Kale arkaları köşeleri de kapsar: alt kat I-P, üst kat A-H. Maraton'da Loca 1 (1-34) ve Loca 2 (101-130) seçilebilir. Fenerium'un üst terası 1907 (A-N) olarak seçilir; Protokol'ün yeri doğrulanmadığı için seçilemez.
 
@@ -81,7 +85,8 @@ Vercel'de depoyu içe aktarmak yeterli. `NEXT_PUBLIC_SITE_URL` (ör. `https://al
 ## Haklar
 
 - Çevre verisi © OpenStreetMap katkıcıları, [ODbL](https://www.openstreetmap.org/copyright). Ekrandaki "© OpenStreetMap" yazısı kaldırılmamalı.
-- Stadyum geometrisi, dokular ve pano görselleri bu projede üretildi. Kulüp arması yoktur; yazılı izin olmadan eklenmemeli.
+- Stadyum geometrisi, dokular ve pano görselleri bu projede üretildi. `app/icon.svg` de bu proje için çizildi; `favicon.ico` ve `apple-icon.png` ondan üretilir. Kulüp arması için aşağıya bak.
+- `marka/fenerbahce.png` Fenerbahçe Spor Kulübü'nün armasıdır; yalnızca dış cephedeki kule tabelalarında, proje sahibinin 24 Aralık 2026'da bildirdiği izinle kullanılır. İznin belgesi depoda değildir.
 - `marka/portalgrup.svg` PortalGrup'un resmî logosudur (portalgrup.com). LED ve kale arkası panolarında sloganıyla kullanılır.
 - Koltuklardaki ve kale yanlarındaki adidas logosu ile SPOR TOTO yazısı gerçek stadyumdan esinlenir (`lib/desen.ts`, `KALIPLAR`). Marka sahiplerinden izin alınmadı; ticari kullanımdan önce alınmalı.
 - Kod için bir lisans seçilmedi; tüm hakları saklıdır.

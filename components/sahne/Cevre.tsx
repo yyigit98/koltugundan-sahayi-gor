@@ -11,11 +11,15 @@ import { useDepo } from "@/lib/depo";
 import { disarida } from "@/lib/kamera";
 import { TELEFON } from "./malzeme";
 
+/** 1: gece. Bütün çevre malzemeleri ortak okur. */
+const karanlik = { value: 1 };
+
 type Parca = { nesneler: Mesh[]; birak: () => void };
 
 /** Çevre merkezden uzaklaştıkça silinir; kesik bir kenar görünmez. `pencere` duvarlara cam çizer. */
 function golgelendirici(pencere: boolean) {
   return (s: WebGLProgramParametersWithUniforms) => {
+    s.uniforms.karanlik = karanlik;
     s.vertexShader = s.vertexShader
       .replace("void main() {", `varying vec2 vYer; ${pencere ? "attribute vec2 yuz; varying vec2 vYuz;" : ""}\nvoid main() {${pencere ? "vYuz = yuz * .1;" : ""}`)
       .replace("#include <project_vertex>", `#include <project_vertex>
@@ -25,8 +29,16 @@ function golgelendirici(pencere: boolean) {
         #endif
         vYer = (modelMatrix * yer).xz;`);
     s.fragmentShader = s.fragmentShader
-      .replace("void main() {", `varying vec2 vYer; ${pencere ? "varying vec2 vYuz;" : ""}\nvoid main() {`)
-      .replace("#include <dithering_fragment>", "gl_FragColor.a *= 1. - smoothstep(330., 440., length(vYer));");
+      .replace("void main() {", `varying vec2 vYer; uniform float karanlik; ${pencere ? "varying vec2 vYuz;" : ""}\nvoid main() {`)
+      .replace("#include <dithering_fragment>", `${pencere ? `
+        // Gece pencerelerin bir kısmı yanar.
+        if (vYuz.x >= 0. && karanlik > 0.) {
+          vec2 g = vYuz / vec2(2.9, 3.), f = fract(g), w = fwidth(g);
+          vec2 m = step(vec2(.24, .3), f) * step(f, vec2(.74, .8));
+          float yanan = step(.72, fract(sin(dot(floor(g) + floor(vYer / 18.), vec2(12.99, 78.23))) * 43758.5));
+          gl_FragColor.rgb += vec3(.62, .43, .16) * karanlik * mix(m.x * m.y * yanan, .07, clamp(max(w.x, w.y) * 2. - .4, 0., 1.));
+        }` : ""}
+        gl_FragColor.a *= 1. - smoothstep(330., 440., length(vYer));`);
     if (pencere) s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
       if (vYuz.x >= 0.) {
         vec2 g = vYuz / vec2(2.9, 3.), f = fract(g), w = fwidth(g) + .001;
@@ -104,6 +116,12 @@ export function Cevre() {
   const [parca, setParca] = useState<Parca | null>(null);
   const grup = useRef<Group>(null);
   if (gerek && !istendi) setIstendi(true);
+  const gece = useDepo((s) => s.gece);
+  useEffect(() => {
+    karanlik.value = gece ? 1 : 0;
+    (parca?.nesneler[0].material as MeshBasicMaterial | undefined)?.color.set(gece ? "#46538f" : "#ffffff");
+    invalidate();
+  }, [parca, gece, invalidate]);
 
   useEffect(() => {
     if (!istendi) return;

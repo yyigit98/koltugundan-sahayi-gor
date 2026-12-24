@@ -1,5 +1,6 @@
 "use client";
 import { useThree } from "@react-three/fiber";
+import { useDepo } from "@/lib/depo";
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, DoubleSide, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace } from "three";
 import { kaleAgiYuzleri, KULUBE } from "@/lib/ayrinti";
@@ -141,6 +142,7 @@ function KaleAglari({ anizotropi }: { anizotropi: number }) {
 }
 
 export function Saha() {
+  const gece = useDepo((s) => s.gece);
   const enFazla = useThree((s) => s.gl.capabilities.getMaxAnisotropy());
   const doku = useMemo(() => {
     const d = cimDokusu();
@@ -176,7 +178,7 @@ export function Saha() {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.1}>
         <circleGeometry args={[1500, 48]} />
-        <meshBasicMaterial color="#b3c1cf" />
+        <meshBasicMaterial color={gece ? "#0d1230" : "#b3c1cf"} />
       </mesh>
     </>
   );

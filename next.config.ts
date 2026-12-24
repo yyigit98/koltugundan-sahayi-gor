@@ -49,9 +49,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  async redirects() {
-    return [{ source: "/", destination: "/stadyum", permanent: false }];
-  },
 };
 
 export default nextConfig;

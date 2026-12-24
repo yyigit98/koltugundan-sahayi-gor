@@ -75,11 +75,13 @@ for (const y of yollar) for (let i = 1; i < y.n.length; i++) {
     kapaliAlan.add(goz(a[0] + dx * s - dz * u, a[1] + dz * s + dx * u));
   }
 }
+// Fenerin bahçesi ve heykellerin meydanı lib/peyzaj.ts'te çizilir; rastgele ağaç almaz.
+const duzenli = ([x, z]: P) => Math.hypot(x - 178, z - 27) < 36 || Math.hypot(x - 29, z + 133) < 17;
 const agaclar: { x: number; z: number; r: number }[] = [];
 const agacDene = (x: number, z: number, r: number) => {
   const p: P = [x, z];
   if (agaclar.some((t) => Math.abs(t.x - x) < 6 && Math.hypot(t.x - x, t.z - z) < (t.r + r) * 0.62)) return;
-  if (Math.hypot(x, z) > SON - 40 || stadda(p, 6) || kapaliAlan.has(goz(x, z)) || meydan.some((g) => icinde(p, g)) || su.some((g) => icinde(p, g)) || otopark.some((g) => icinde(p, g))) return;
+  if (Math.hypot(x, z) > SON - 40 || duzenli(p) || stadda(p, 6) || kapaliAlan.has(goz(x, z)) || meydan.some((g) => icinde(p, g)) || su.some((g) => icinde(p, g)) || otopark.some((g) => icinde(p, g))) return;
   if (binalar.some((b) => Math.hypot(b.n[0][0] - x, b.n[0][1] - z) < 60 && (icinde(p, b.n) || b.n.some(([a, c]) => Math.hypot(a - x, c - z) < r)))) return;
   agaclar.push({ x, z, r });
 };

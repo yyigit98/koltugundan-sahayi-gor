@@ -91,7 +91,7 @@ export function Kamera() {
     else kamera.position.lerpVectors(g.konum0, g.konum, e);
     const bakis = g.bakis0.clone().lerp(g.bakis, e);
     kamera.fov = MathUtils.lerp(g.fov0, g.fov, e);
-    kamera.near = kamera.position.length() > 140 ? 5 : 0.2;
+    kamera.near = kamera.position.length() > 140 && kamera.position.y > 10 ? 5 : 0.2;
     kamera.updateProjectionMatrix();
     kamera.lookAt(bakis);
     if (t < 1) return invalidate();

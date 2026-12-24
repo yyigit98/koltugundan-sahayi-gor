@@ -1,6 +1,6 @@
 "use client";
 import { addAfterEffect, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { GENEL_FOV } from "@/lib/kamera";
@@ -19,8 +19,8 @@ import { Tuval } from "./Tuval";
 import { Cati, Tribun, UstYapi } from "./Yapi";
 
 const bakis = new Vector3();
-/** Genel görünümün düz arka planı; koltukta üstünü bulutlu gökyüzü örter. */
-const GOKYUZU = "#c3d3e4";
+// Yalnızca ana sayfada iner.
+const AnlatiKamera = lazy(() => import("./AnlatiKamera"));
 
 /** İlk kareyi bildirir, ölçümleri tuvale yazar, paylaşım için kare verir. */
 function Gozlem({ kuruldu }: { kuruldu: boolean }) {
@@ -66,11 +66,36 @@ function Gozlem({ kuruldu }: { kuruldu: boolean }) {
   return null;
 }
 
+/**
+ * Gece, sahanın üstündeki tek ışık projektörlerin yerini tutar: içe bakan tribünler ve çim
+ * aydınlanır, cephe ile çevre karanlıkta kalır. Işık sayısı değişmez ki geçişte gölgelendiriciler
+ * yeniden derlenmesin.
+ */
+function Isik() {
+  const gece = useDepo((s) => s.gece);
+  // Sokakta projektör yoktur; vitrin ve tabelalar seçilsin diye ortam aydınlanır.
+  const sokakta = useDepo((s) => s.mod === "cephe");
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [gece, sokakta, invalidate]);
+  // Genel görünümün düz arka planı; koltukta üstünü bulutlu gökyüzü örter.
+  const gok = gece ? "#090c23" : "#c3d3e4";
+  return (
+    <>
+      <color attach="background" args={[gok]} />
+      <fog attach="fog" args={[gok, 450, 1100]} />
+      <hemisphereLight args={[gece ? "#93a5ea" : "#ffffff", gece ? "#2a3468" : "#a6afb9", gece ? (sokakta ? 2 : 1) : 2.1]} />
+      <directionalLight position={GUNES} color={gece ? "#8ea6ff" : "#ffffff"} intensity={gece ? 0.35 : 1.6} />
+      <pointLight position={[0, 58, 0]} color="#fff6e2" decay={0} distance={185} intensity={gece ? 3.5 : 0} />
+    </>
+  );
+}
+
 const SON_ASAMA = 6;
 
 /** Sahneyi kare kare kurar: her aşama ayrı görevdir, sayfa kurulurken dokunuşlara yanıt verir. */
 function Asamali() {
   const [asama, setAsama] = useState(0);
+  const anlati = useDepo((s) => s.mod === "anlati");
   useEffect(() => {
     if (asama === SON_ASAMA) return;
     const z = setTimeout(() => setAsama(asama + 1), 0);
@@ -78,7 +103,8 @@ function Asamali() {
   }, [asama]);
   return (
     <>
-      <Kamera />
+      <Isik />
+      {anlati ? <Suspense fallback={null}><AnlatiKamera /></Suspense> : <Kamera />}
       <Saha />
       {asama === SON_ASAMA && <Suspense fallback={null}><Gokyuzu /></Suspense>}
       {asama > 0 && <Tribun />}
@@ -102,10 +128,6 @@ export default function Sahne() {
   }));
   return (
     <Tuval ayar={ayar}>
-      <color attach="background" args={[GOKYUZU]} />
-      <fog attach="fog" args={[GOKYUZU, 450, 1100]} />
-      <hemisphereLight args={["#ffffff", "#a6afb9", 2.1]} />
-      <directionalLight position={GUNES} intensity={1.6} />
       <Suspense fallback={null}>
         <Asamali />
       </Suspense>

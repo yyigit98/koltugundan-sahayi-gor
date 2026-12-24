@@ -17,7 +17,7 @@ import { Yazi } from "./Yazi";
 const Model = process.env.MODEL_URL ? lazy(() => import("./Model")) : null;
 
 function GriKutu() {
-  const catiVar = useDepo((s) => s.catiAcik || s.mod === "koltuk");
+  const catiVar = useDepo((s) => s.catiAcik || s.mod === "koltuk" || s.mod === "anlati");
   const cam = useMemo(() => agdanGeometri(locaCamAgi(), ayiriciCamAgi(bloklar)), []);
   const ortu = useMemo(() => {
     const ag = catiAgi();
@@ -28,6 +28,7 @@ function GriKutu() {
   // Membran ışığı biraz geçirir: alttan bakınca kararmaz. Doku burada hafif bir kir izidir.
   const membran = useBeton(0.45, { color: "#dcdfe3", emissive: "#5f6468", emissiveIntensity: 0.55 });
   const yazi = useMemo(() => dokuluGeometri(catiYaziYuzleri()), []);
+  const tavanYazisi = useMemo(() => dokuluGeometri(catiYaziYuzleri(true)), []);
   const kiris = useMemo(() => agdanGeometri(catiKirisAgi(), donanimAgi(bloklar)), []);
   return (
     <>
@@ -35,15 +36,15 @@ function GriKutu() {
         <meshBasicMaterial color="#d5e9f3" transparent opacity={0.2} side={DoubleSide} depthWrite={false} />
       </mesh>
       {catiVar && (
-        <>
+        <group name="cati">
           {/* Çatıya tıklamak altındaki görünmeyen koltuğu seçmesin. */}
           <mesh geometry={ortu} material={membran} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} />
-          {/* MUSTAFA KEMAL ATATÜRK; membranın kabarıklığını izler. */}
-          <Yazi geometri={yazi} gorsel="/cati/yazi.webp" />
+          {/* MUSTAFA KEMAL ATATÜRK; membranın kabarıklığını izler, tribünden tavanda ters okunur. */}
+          <Yazi geometri={yazi} gorsel="/cati/yazi.webp" tavan={tavanYazisi} />
           <mesh geometry={kiris}>
             <meshLambertMaterial vertexColors side={DoubleSide} />
           </mesh>
-        </>
+        </group>
       )}
     </>
   );

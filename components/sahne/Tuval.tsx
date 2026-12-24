@@ -3,14 +3,14 @@ import { createRoot, events, extend, invalidate, type ReconcilerRoot, type Rende
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   CircleGeometry, Color, ConeGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, PointLight, SphereGeometry,
 } from "three";
 
 // Fiber'ın hazır <Canvas> bileşeni Three.js'in tamamını pakete alır. Burada yalnızca
 // JSX'te kullanılan sınıflar kayıtlı; yeni bir etiket kullanınca bu listeye ekle.
 extend({
   CircleGeometry, Color, ConeGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry,
+  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, PointLight, SphereGeometry,
 });
 
 type Ayar = Omit<RenderProps<HTMLCanvasElement>, "size" | "events">;

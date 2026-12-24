@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/stadyum/[blok]">)
   const ad = blokTanimi(blok);
   return {
     title: `${ad} manzarası`,
-    description: `Şükrü Saracoğlu stadyumunda ${ad} konumundan saha nasıl görünür? Yaklaşık manzarayı 3B gör; sıra ve koltuk düzeni resmî plan değildir.`,
+    description: `Chobani Stadyumu'nda (Fenerbahçe Şükrü Saracoğlu) ${ad} konumundan saha nasıl görünür? Yaklaşık manzarayı 3B gör; sıra ve koltuk düzeni resmî plan değildir.`,
     alternates: { canonical: `/stadyum/${blok.id}` },
   };
 }

@@ -38,7 +38,7 @@ export function Etiketler() {
   const gl = useThree((s) => s.gl);
   const doku = useMemo(() => atlasDokusu(Math.min(8, gl.capabilities.getMaxAnisotropy())), [gl]);
   const sabit = useMemo(() => geometri(tribunEtiketleri(bloklar)), []);
-  const genel = useDepo((s) => s.mod === "genel");
+  const genel = useDepo((s) => s.mod === "genel" || s.mod === "anlati");
   const blokId = useDepo((s) => (s.mod === "koltuk" ? s.secim?.blok : undefined));
   const numaralar = useMemo(() => {
     const blok = blokId ? blokBul(blokId) : undefined;
@@ -49,7 +49,7 @@ export function Etiketler() {
 
   return (
     <>
-      {/* Genel görünümde okunmayacak kadar küçüktür. */}
+      {/* Genel görünümde ve ana sayfa turunda okunmayacak kadar küçüktür. */}
       <mesh geometry={sabit} visible={!genel}>
         <meshBasicMaterial map={doku} color="#e4e4e4" />
       </mesh>
