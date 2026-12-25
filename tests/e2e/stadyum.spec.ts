@@ -184,11 +184,17 @@ test("LED açıkken 8 saniyede tek kare çizilir, 'hareketi azalt' açıkken hi�
   await hazir(page);
   await page.waitForLoadState("networkidle");
   await durulsun(page);
-  const once = await olcum(page, "kare");
-  await page.waitForTimeout(16_500);
-  const fark = (await olcum(page, "kare")) - once;
-  expect(fark).toBeGreaterThanOrEqual(1);
-  expect(fark).toBeLessThanOrEqual(3);
+  // Süre sayfanın içinde tutulur: yavaş makinede dışarıdan ölçülen pencere uzar, araya fazladan değişim girer.
+  const anlar = await tuval(page).evaluate((c: HTMLCanvasElement) => new Promise<number[]>((bitti) => {
+    const l: number[] = [];
+    let kare = c.dataset.kare;
+    const izle = new MutationObserver(() => { if (c.dataset.kare !== kare) { kare = c.dataset.kare; l.push(Math.round(performance.now())); } });
+    izle.observe(c, { attributes: true, attributeFilter: ["data-kare"] });
+    setTimeout(() => { izle.disconnect(); bitti(l); }, 17_500);
+  }));
+  expect(anlar.length).toBeGreaterThanOrEqual(2);
+  // Art arda iki kare, bir değişimin iki kez çizildiği anlamına gelir.
+  for (let i = 1; i < anlar.length; i++) expect(anlar[i] - anlar[i - 1], anlar.join()).toBeGreaterThan(3000);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
@@ -202,16 +208,29 @@ test("LED açıkken 8 saniyede tek kare çizilir, 'hareketi azalt' açıkken hi�
 
 test("50 koltuk değişiminden sonra GPU nesneleri artmaz", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Nesne sayısı görüntü boyuna bağlı değildir; küçük sahne ekran kartsız makinede hızlı çizilir.
+  await page.setViewportSize({ width: 900, height: 520 });
   await page.goto("/stadyum/fenerium-ust-e?sira=5&koltuk=4");
   await hazir(page);
-  await page.waitForLoadState("networkidle");
   // Bir tur: dört tribünde blok değişimi ve 13 koltuk adımı. İlk tur, ilk kez görünen parçaları yükler.
+  // Adımlar sayfanın içinde atılır; her biri çizilmeden ötekine geçilmez.
   const tur = async () => {
-    for (const b of ["maraton-alt-a", "kuzey-ust-c", "guney-alt-m", "fenerium-ust-e"]) {
-      await page.locator(`polygon[data-blok=${b}]`).click();
-      await durulsun(page);
-    }
-    for (let i = 0; i < 13; i++) await page.getByRole("button", { name: i % 2 ? "Önceki koltuk" : "Sonraki koltuk" }).click();
+    const adim = await page.evaluate(async () => {
+      const c = document.querySelector("canvas")!;
+      const git = async (el: Element) => {
+        const [kare, adres] = [c.dataset.kare, location.href];
+        el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        for (const son = performance.now() + 20_000; c.dataset.kare === kare; await new Promise((t) => setTimeout(t, 15))) {
+          if (performance.now() > son) throw new Error(`çizilmedi: ${location.href}`);
+        }
+        return Number(location.href !== adres);
+      };
+      let n = 0;
+      for (const b of ["maraton-alt-a", "kuzey-ust-c", "guney-alt-m", "fenerium-ust-e"]) n += await git(document.querySelector(`polygon[data-blok=${b}]`)!);
+      for (let i = 0; i < 13; i++) n += await git(document.querySelector(`button[aria-label="${i % 2 ? "Önceki" : "Sonraki"} koltuk"]`)!);
+      return n;
+    });
+    expect(adim).toBe(17);
     await durulsun(page);
     return [await olcum(page, "geometri"), await olcum(page, "doku")];
   };
