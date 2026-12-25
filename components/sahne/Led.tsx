@@ -1,6 +1,6 @@
 "use client";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BufferGeometry, Float32BufferAttribute, RepeatWrapping, SRGBColorSpace, Texture, TextureLoader } from "three";
 import { useDepo } from "@/lib/depo";
 import type { LedSerit } from "@/lib/tipler";
@@ -55,7 +55,8 @@ export function Led() {
   }, [acik, dokular, no]);
 
   const doku = dokular[no % Math.max(1, dokular.length)];
-  useEffect(() => invalidate(), [doku, acik, invalidate]);
+  // Malzeme değişince kütüphane de çizim ister. useEffect ayrı bir anda çalışır ve yavaş makinede ikinci bir kare çizdirirdi.
+  useLayoutEffect(() => invalidate(), [doku, acik, invalidate]);
 
   if (!acik || !doku) return null;
   return aglar.map(({ id, g }) => (
