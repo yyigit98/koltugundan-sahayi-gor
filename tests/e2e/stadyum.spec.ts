@@ -132,6 +132,8 @@ test("seçim yalnızca klavyeyle yapılır", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Ana sayfa" })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Bloklar" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Çatı" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "LED" })).toBeFocused();
@@ -449,4 +451,40 @@ test("yan çevrilmiş telefonda sahne ekranın çoğunu kaplar, menü ve düğme
   await page.getByRole("button", { name: "Değiştir" }).click();
   await page.getByLabel("Tribün").selectOption("kuzey");
   await expect(page).toHaveURL(/\/stadyum\/kuzey-/);
+});
+
+test("yaklaşınca çatı açılır ve 71 bloğun adı kendi bloğunun üstünde çıkar, uzaklaşınca kalkar", async ({ page }, bilgi) => {
+  await page.goto("/stadyum");
+  await hazir(page);
+  await durulsun(page);
+  const adlar = page.locator("[data-blok-adlari]");
+  const dugme = page.getByRole("button", { name: "Bloklar" });
+  await expect(adlar).toHaveAttribute("data-blok-adlari", "false");
+  const k = (await tuval(page).boundingBox())!;
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  const cevir = async (yon: number) => { for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, yon * 300); await page.waitForTimeout(60); } };
+  await cevir(-1);
+  await expect(adlar).toHaveAttribute("data-blok-adlari", "true");
+  await cevir(1);
+  await expect(adlar).toHaveAttribute("data-blok-adlari", "false");
+
+  await dugme.click();
+  await durulsun(page);
+  await expect(dugme).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: bilgi.outputPath("bloklar.png") });
+  expect(await olcum(page, "cizim")).toBeLessThanOrEqual(100);
+  const gorunen = adlar.locator(".blok-adi:visible");
+  await expect(gorunen).toHaveCount(71);
+  // Harfin altındaki blok, harfin söylediği bloktur.
+  for (const id of ["maraton-ust-a", "kuzey-alt-m", "guney-alt-i", "guney-ust-h", "fenerium-alt-c"]) {
+    const h = (await page.locator(`#blok-${id}`).boundingBox())!;
+    await page.mouse.click(h.x + h.width / 2, h.y + h.height / 2);
+    await expect(page).toHaveURL(new RegExp(`/${id}\\?sira=`));
+    await page.goBack();
+    await expect(dugme).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(1300);
+    await durulsun(page);
+  }
+  await page.locator("#blok-maraton-loca-1").click();
+  await expect(page).toHaveURL(/\/maraton-loca-1$/);
 });

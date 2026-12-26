@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { GENEL_FOV } from "@/lib/kamera";
-import { adlariYerlestir } from "./AdYerleri";
+import { adlariYerlestir, blokAdlariYerlestir } from "./AdYerleri";
 import { Cephe } from "./Cephe";
 import { Cevre } from "./Cevre";
 import { Cozunurluk } from "./Cozunurluk";
@@ -47,7 +47,10 @@ function Gozlem({ kuruldu }: { kuruldu: boolean }) {
         kare: render.frame, cizim: render.calls, ucgen: render.triangles,
         geometri: memory.geometries, doku: memory.textures,
       });
-      if (useDepo.getState().mod === "genel") adlariYerlestir(camera, gl.domElement.clientWidth, gl.domElement.clientHeight);
+      const { mod, bloklar } = useDepo.getState();
+      const [en, boy] = [gl.domElement.clientWidth, gl.domElement.clientHeight];
+      if (mod === "genel") adlariYerlestir(camera, en, boy, bloklar);
+      if (mod === "genel" && bloklar) blokAdlariYerlestir(camera, en, boy);
       if (tamam.current && !useDepo.getState().hazir) {
         // Henüz görünmeyenler de şimdiden derlenir; ilk göründüklerinde takılma olmaz.
         void gl.compileAsync(scene, camera).catch(() => {});

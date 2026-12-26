@@ -11,6 +11,10 @@ type Durum = {
   ledAcik: boolean;
   /** Genel görünümde çatı çizilsin mi; koltukta her zaman çizilir. */
   catiAcik: boolean;
+  /** Blok görünümü: genel görünümde yaklaşınca çatı kalkar, blok harfleri çıkar. */
+  bloklar: boolean;
+  /** Artınca kamera `bloklar`ın gösterdiği görünüme uçar. */
+  ucus: number;
   durbun: boolean;
   /** Işıklar açık, gökyüzü karanlık. */
   gece: boolean;
@@ -24,6 +28,6 @@ type Durum = {
 };
 
 export const useDepo = create<Durum>((set) => ({
-  secim: null, ustunde: null, mod: "genel", nokta: null, ledAcik: true, catiAcik: true, durbun: false, gece: true, hazir: false, kareAl: null,
+  secim: null, ustunde: null, mod: "genel", nokta: null, ledAcik: true, catiAcik: true, bloklar: false, ucus: 0, durbun: false, gece: true, hazir: false, kareAl: null,
   ayarla: (d) => set(d),
 }));

@@ -1,7 +1,8 @@
 "use client";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, DoubleSide, InstancedMesh, Matrix4, MeshLambertMaterial, MeshPhongMaterial, Sphere, Vector3 } from "three";
+import { useDepo } from "@/lib/depo";
 import { koltukRengi } from "@/lib/desen";
 import { blokAdedi, koltukKonumu, sahaYonu } from "@/lib/koltuk";
 import type { Blok, RenkAdi } from "@/lib/tipler";
@@ -20,6 +21,8 @@ const COK_UZAK = TELEFON ? 170 : Infinity;
 /** Kavisli ve dokulu koltuk yalnızca gözün bu kadar çevresinde çizilir. */
 const AYRINTI = TELEFON ? 5 : 8;
 const HAVUZ = 700;
+/** Blok görünümünde alt kat açılır: iki kat, plandaki gibi ayrı tonda durur. */
+const ALT_ISIK = "#16489a";
 
 /** Üst tribünde kabuk sırtlı, metal ayaklı koltuk (1); alt tribün ve localarda kolçaklı koltuk (0). */
 const tip = (b: Blok) => (b.kat === "ust" ? 1 : 0);
@@ -120,14 +123,21 @@ export function Koltuklar() {
     const uzak = koltukUzak();
     const cokUzak = koltukCokUzak();
     const malzeme = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
+    const altMalzeme = malzeme.clone();
     const aksamMalzemesi = new MeshLambertMaterial({ side: DoubleSide, color: "#dfe5ea" });
     return {
-      yakin, uzak, cokUzak, malzeme, aksamMalzemesi, gizli: [] as Gizli[],
-      aglar: bloklar.map((b) => blokAgi(b, malzeme, uzak)),
+      yakin, uzak, cokUzak, malzeme, altMalzeme, aksamMalzemesi, gizli: [] as Gizli[],
+      aglar: bloklar.map((b) => blokAgi(b, b.kat === "alt" ? altMalzeme : malzeme, uzak)),
       havuzlar: [false, true].map((kabuk) => havuzKur(kabuk, aksamMalzemesi)),
       ek: ekAgi(malzeme, uzak),
     };
   }, []);
+  const blokta = useDepo((s) => s.bloklar && s.mod === "genel");
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    kaynak.altMalzeme.emissive.set(blokta ? ALT_ISIK : "#000000");
+    invalidate();
+  }, [kaynak, blokta, invalidate]);
   const son = useRef(new Vector3(Infinity, 0, 0));
   const kare = useRef(new Vector3());
 
@@ -136,7 +146,7 @@ export function Koltuklar() {
     for (const { doku, koltuk, aksam } of kaynak.havuzlar) {
       [doku, koltuk.geometry, aksam.geometry, koltuk.material as MeshPhongMaterial, koltuk, aksam].forEach((x) => x.dispose());
     }
-    [kaynak.yakin, kaynak.uzak, kaynak.cokUzak, kaynak.malzeme, kaynak.aksamMalzemesi].forEach((x) => x.dispose());
+    [kaynak.yakin, kaynak.uzak, kaynak.cokUzak, kaynak.malzeme, kaynak.altMalzeme, kaynak.aksamMalzemesi].forEach((x) => x.dispose());
   }, [kaynak]);
 
   useFrame(({ camera }) => {

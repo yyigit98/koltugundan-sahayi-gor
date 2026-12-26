@@ -18,7 +18,7 @@ import { Yazi } from "./Yazi";
 const Model = process.env.MODEL_URL ? lazy(() => import("./Model")) : null;
 
 function GriKutu() {
-  const catiVar = useDepo((s) => s.catiAcik || s.mod === "koltuk" || s.mod === "anlati");
+  const catiVar = useDepo((s) => (s.catiAcik && !s.bloklar) || s.mod === "koltuk" || s.mod === "anlati");
   const cam = useMemo(() => agdanGeometri(locaCamAgi(), ayiriciCamAgi(bloklar)), []);
   const ortu = useMemo(() => {
     const ag = catiAgi();

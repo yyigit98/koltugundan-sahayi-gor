@@ -9,6 +9,7 @@ import { blokAdedi, manzaraOlcusu, varsayilanSecim } from "@/lib/koltuk";
 import { grupYeri } from "@/lib/loca";
 import type { Secim } from "@/lib/tipler";
 import { blokAdi, blokBul, blokTanimi, koltukAdi } from "@/lib/veri";
+import { BlokAdlari } from "./BlokAdlari";
 import { Ipucu } from "./Ipucu";
 import { MiniPlan } from "./MiniPlan";
 import { Plaka } from "./Plaka";
@@ -29,7 +30,7 @@ const ekranAbone = (f: () => void) => {
 // Bağlantılar düz <a>: bu sayfa JavaScript bütçesinin sınırında, next/link 3 KB ekler.
 /* eslint-disable @next/next/no-html-link-for-pages */
 export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
-  const { secim: depoSecimi, mod, nokta: noktaId, ledAcik, catiAcik, gece, durbun, hazir, ayarla } = useDepo();
+  const { secim: depoSecimi, mod, nokta: noktaId, ledAcik, catiAcik, bloklar: blokta, ucus, gece, durbun, hazir, ayarla } = useDepo();
   const [hata, setHata] = useState<string | null>(null);
   const [acik, setAcik] = useState(false);
   const [bildirim, setBildirim] = useState("");
@@ -132,12 +133,20 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
                 <p className="text-xs font-semibold">{nokta.yer}</p>
                 <p className="text-lg leading-tight font-extrabold genis:text-2xl">{nokta.ad}</p>
               </div>
-            ) : <TribunAdlari secili={depoSecimi ? blok.tribun : null} sec={(t) => sec(tribunKat(blok, t, blok.kat))} />}
-            <div className="absolute top-3 right-3 flex gap-1.5 genis:gap-2">
+            ) : (
+              <>
+                <BlokAdlari secili={depoSecimi ? blok.id : null} sec={blokSec} />
+                <TribunAdlari secili={depoSecimi ? blok.tribun : null} sec={(t) => sec(tribunKat(blok, t, blok.kat))} />
+              </>
+            )}
+            <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap justify-end gap-1.5 genis:gap-2">
+              {mod === "genel" && (
+                <button className={ustDugme} aria-pressed={blokta} onClick={() => ayarla({ bloklar: !blokta, ucus: ucus + 1 })}>Bloklar</button>
+              )}
               {koltukta && (
                 <button className={ustDugme} aria-pressed={durbun} onClick={() => ayarla({ durbun: !durbun })}>Dürbün</button>
               )}
-              {mod === "genel" && (
+              {mod === "genel" && !blokta && (
                 <button className={ustDugme} aria-pressed={catiAcik} onClick={() => ayarla({ catiAcik: !catiAcik })}>Çatı</button>
               )}
               {!nokta && <button className={ustDugme} aria-pressed={ledAcik} onClick={() => ayarla({ ledAcik: !ledAcik })}>LED</button>}

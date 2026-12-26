@@ -10,6 +10,7 @@ Chobani Stadyumu'nda (Fenerbahçe Şükrü Saracoğlu Spor Kompleksi) koltuk se�
 - Gece ve gündüz ışığı.
 - 71 blokta 47.196 seçilebilir koltuk; her koltuğun paylaşılabilir bağlantısı var.
 - Koltuğun üzerine gelince bilgi, seçince canlı bakış yönü ve dürbün.
+- Yaklaşınca çatı açılır, 71 bloğun harfleri tribünlerin üstünde belirir; "Bloklar" düğmesi tepeden plana geçer.
 - Sokaktan 360° dış cephe: iki Fenerium mağazası, kulüp ve Maraton girişleri, iki kale arkası (`/stadyum?nokta=fenerium`).
 - Gerçek yol ve binalardan üretilen çevre, güneşli ve bulutlu gökyüzü.
 - Telefonda ve masaüstünde çalışır; sunucu gerektirmez.
@@ -50,6 +51,7 @@ npm run dev        # http://localhost:3000
 - `lib/donanim.ts`: Fenerium orta girişi, yayın kabini, deplasman ayırıcısı, örtüler ve çatı altı taşıyıcıları.
 - `components/sahne/yorunge.ts`: döndürme ve yakınlaşma; hazır OrbitControls yerine kullanılan küçük sürüm.
 - `components/sahne/`: 3B sahne. Yeni bir JSX etiketi kullanınca `Tuval.tsx` içindeki `extend` listesine ekle.
+- `lib/blok-etiket.ts`: blok harflerinin yeri; açılma eşiği `lib/kamera.ts` içindeki `blokGorunumu`.
 - `components/arayuz/`: seçim paneli ve plan.
 - `app/page.tsx`, `components/anasayfa/`: ana sayfa. Turun kamera durakları `lib/anlati.ts` içindedir, metinleri `Anlati.tsx` içinde; ikisi aynı sayıda olmalı.
 

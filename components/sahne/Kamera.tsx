@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { disNokta } from "@/lib/noktalar";
-import { disarida, disYol, genelKamera, GENEL_FOV, HEDEF } from "@/lib/kamera";
+import { blokGorunumu, blokKamera, disarida, disYol, genelKamera, GENEL_FOV, HEDEF } from "@/lib/kamera";
 import { gozNoktasi, koltukKonumu, siraBul } from "@/lib/koltuk";
 import { blokBul } from "@/lib/veri";
 import { Yorunge } from "./yorunge";
@@ -30,6 +30,7 @@ export function Kamera() {
   // Genel görünümde blok değiştirmek kamerayı oynatmaz.
   const secim = useDepo((s) => (s.mod === "koltuk" ? s.secim : null));
   const nokta = useDepo((s) => (s.mod === "cephe" ? s.nokta : null));
+  const ucus = useDepo((s) => s.ucus);
   const denetim = useRef<Yorunge>(null);
   const gecis = useRef<Gecis | null>(null);
   const ilk = useRef(true);
@@ -58,7 +59,7 @@ export function Kamera() {
       bakis = new Vector3(...sokak.bak);
       fov = oran < 0.8 ? 76 : 66;
     } else {
-      konum = new Vector3(...genelKamera(oran));
+      konum = new Vector3(...(useDepo.getState().bloklar ? blokKamera : genelKamera)(oran));
       bakis = new Vector3(...HEDEF);
     }
     // Dürbün yalnızca görüş açısını değiştirir, çevrilen bakış yönü korunur.
@@ -83,12 +84,19 @@ export function Kamera() {
     oncekiKoltuk.current = koltukta;
     yerinde.current = koltukta || sokak !== undefined;
     invalidate();
-  }, [mod, secim, nokta, durbun, oran, kamera, invalidate]);
+  }, [mod, secim, nokta, durbun, oran, ucus, kamera, invalidate]);
 
   useFrame(() => {
     const g = gecis.current;
     const d = denetim.current;
-    if (!g || !d) return;
+    if (!d) return;
+    if (!g) {
+      const { mod, bloklar, ayarla } = useDepo.getState();
+      if (mod !== "genel") return;
+      const yakin = blokGorunumu(kamera.position.distanceTo(d.hedef), oran, bloklar);
+      if (yakin !== bloklar) ayarla({ bloklar: yakin });
+      return;
+    }
     g.baslangic ??= performance.now();
     const t = g.aninda ? 1 : Math.min(1, (performance.now() - g.baslangic) / g.sure);
     const e = g.adim ? 1 - (1 - t) ** 3 : t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;

@@ -97,6 +97,16 @@ body { background: var(--color-zemin); color: #fff; font-family: var(--font-sans
 }
 @media (prefers-reduced-motion: reduce) { .yukleniyor::after { animation: none; width: 100%; opacity: .5; } }
 
+/* Blok harfleri: koyu yazı, beyaz kenar; lacivert ve sarı koltukların üstünde de okunur. */
+.blok-adi {
+  position: absolute; top: 0; left: 0; line-height: 1; font-weight: 800; white-space: nowrap; color: var(--color-gece);
+  -webkit-text-stroke: .24em #fff; paint-order: stroke fill;
+}
+.blok-adi small { font-size: .7em; }
+.blok-adi[data-dar="true"] small { display: none; }
+.blok-adi.ara { padding: .3em .55em; border-radius: 6px; background: var(--color-gece); color: #fff; font-weight: 700; -webkit-text-stroke: 0; pointer-events: auto; cursor: pointer; }
+.blok-adi.secili { padding: .25em .5em; border-radius: 6px; background: var(--color-sari); color: var(--color-gece); -webkit-text-stroke: 0; }
+
 /* Koltuk plakası, kamera yerine otururken katlanır koltuk gibi açılır. */
 @keyframes otur { from { transform: perspective(500px) rotateX(-88deg); opacity: 0; } 60% { transform: perspective(500px) rotateX(9deg); opacity: 1; } to { transform: none; } }
 .plaka { transform-origin: 50% 0; animation: otur .5s .75s cubic-bezier(.3, .7, .3, 1) backwards; }
