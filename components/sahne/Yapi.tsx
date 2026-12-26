@@ -11,6 +11,7 @@ import { bloklar, led } from "@/lib/veri";
 import { catiKirisAgi, etkinPanolar, ledKasaAgi, panoCerceveAgi, tribunAgi, ustYapiAgi } from "@/lib/yapi";
 import { agdanGeometri, dokuluGeometri } from "./geometri";
 import { useBeton } from "./malzeme";
+import { ara } from "./Tiklama";
 import { Yazi } from "./Yazi";
 
 // GLB yükleyicisi yalnızca model varken indirilir.
@@ -26,7 +27,9 @@ function GriKutu() {
     return g;
   }, []);
   // Membran ışığı biraz geçirir: alttan bakınca kararmaz. Doku burada hafif bir kir izidir.
-  const membran = useBeton(0.45, { color: "#dcdfe3", emissive: "#5f6468", emissiveIntensity: 0.55 });
+  // Ana sayfada çatı silinerek kalkar. Saydamlık baştan verilir; sonradan açmak malzemeyi yeniden derletir.
+  const silinir = useDepo((s) => s.mod === "anlati");
+  const membran = useBeton(0.45, { color: "#dcdfe3", emissive: "#5f6468", emissiveIntensity: 0.55, transparent: silinir, forceSinglePass: true });
   const yazi = useMemo(() => dokuluGeometri(catiYaziYuzleri()), []);
   const tavanYazisi = useMemo(() => dokuluGeometri(catiYaziYuzleri(true)), []);
   const kiris = useMemo(() => agdanGeometri(catiKirisAgi(), donanimAgi(bloklar)), []);
@@ -38,11 +41,11 @@ function GriKutu() {
       {catiVar && (
         <group name="cati">
           {/* Çatıya tıklamak altındaki görünmeyen koltuğu seçmesin. */}
-          <mesh geometry={ortu} material={membran} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} />
+          <mesh geometry={ortu} material={membran} raycast={ara} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} />
           {/* MUSTAFA KEMAL ATATÜRK; membranın kabarıklığını izler, tribünden tavanda ters okunur. */}
           <Yazi geometri={yazi} gorsel="/cati/yazi.webp" tavan={tavanYazisi} />
           <mesh geometry={kiris}>
-            <meshLambertMaterial vertexColors side={DoubleSide} />
+            <meshLambertMaterial vertexColors side={DoubleSide} transparent={silinir} forceSinglePass />
           </mesh>
         </group>
       )}

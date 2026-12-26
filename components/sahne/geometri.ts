@@ -187,6 +187,9 @@ export const metalAyak = () => dortgenler([-0.19, 0.17].flatMap((x): [P, P, P, P
 /** Uzaktaki bloklar: 4 üçgen. */
 export const koltukUzak = () => dortgenler([oturakOn, sirtOn]);
 
+/** Oturağın önünden sırtın tepesine tek yüz. */
+export const koltukCokUzak = () => dortgenler([[[-w, 0.36, 0.14], [w, 0.36, 0.14], [w, 0.88, -0.18], [-w, 0.88, -0.18]]]);
+
 /** Koltuklar arasındaki beyaz kolçak. */
 export const kolcak = () => dortgenler([
   [[0.21, 0.62, 0.2], [0.25, 0.62, 0.2], [0.25, 0.64, -0.16], [0.21, 0.64, -0.16]],

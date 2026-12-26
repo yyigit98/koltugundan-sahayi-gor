@@ -5,6 +5,8 @@ import { CEVRE } from "@/lib/kamera";
 const YON = { maraton: [0, 1], fenerium: [0, -1], kuzey: [1, 0], guney: [-1, 0] } as const;
 const v = new Vector3();
 const PAY = 14;
+/** Adların boyu; her karede ölçmek sayfayı yeniden yerleştirir. Ekran genişliği değişince yenilenir. */
+const boylar = new WeakMap<HTMLElement, [en: number, w: number, h: number]>();
 
 /**
  * Tribün adlarını stadyumun ekrandaki siluetinin hemen dışına koyar. Yakınlaşınca ada yer
@@ -24,7 +26,9 @@ export function adlariYerlestir(kamera: Camera, en: number, boy: number) {
     const [hx, hy] = ekran(x * 100, 20, z * 82);
     const uzun = Math.hypot(hx - ox, hy - oy) || 1;
     const [dx, dy] = [(hx - ox) / uzun, (hy - oy) / uzun];
-    const [w, h] = [el.offsetWidth / 2, el.offsetHeight / 2];
+    let olcu = boylar.get(el);
+    if (olcu?.[0] !== en) boylar.set(el, (olcu = [en, el.offsetWidth / 2, el.offsetHeight / 2]));
+    const [, w, h] = olcu;
     // Siluetin bu yöndeki en uç noktası ve yazının aynı yöndeki yarı boyu.
     const uc = Math.max(...noktalar.map(([a, b]) => (a - ox) * dx + (b - oy) * dy)) + Math.abs(dx) * w + Math.abs(dy) * h + PAY;
     const [ix, iy] = [ox + dx * uc, oy + dy * uc];

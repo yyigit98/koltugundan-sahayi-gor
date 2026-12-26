@@ -8,11 +8,15 @@ import type { Blok, RenkAdi } from "@/lib/tipler";
 import { bloklar, desenBul } from "@/lib/veri";
 import { ekKoltuklar } from "@/lib/ayrinti";
 import { TELEFON } from "./malzeme";
-import { kolcak, koltukAyrintili, koltukDokusu, koltukUzak, koltukYakin, metalAyak } from "./geometri";
+import { kolcak, koltukAyrintili, koltukCokUzak, koltukDokusu, koltukUzak, koltukYakin, metalAyak } from "./geometri";
 
 const RENK: Record<RenkAdi, string> = { lacivert: "#1e2f59", sari: "#ffd21f", beyaz: "#c9ced6" };
+/** Hazır çevrilmiş renkler: 47 bin koltukta metinden çevirmek yavaş telefonda açılışı geciktirir. */
+const BOYA = { lacivert: new Color(RENK.lacivert), sari: new Color(RENK.sari), beyaz: new Color(RENK.beyaz) };
 /** Bu uzaklıktan sonra blok 4 üçgenlik koltukla çizilir, metre. */
 const YAKIN = TELEFON ? 12 : 20;
+/** Telefonda bundan uzak blokların koltuğu iki üçgendir; küçük ekranda bir pikselden azdır. */
+const COK_UZAK = TELEFON ? 170 : Infinity;
 /** Kavisli ve dokulu koltuk yalnızca gözün bu kadar çevresinde çizilir. */
 const AYRINTI = TELEFON ? 5 : 8;
 const HAVUZ = 700;
@@ -34,7 +38,7 @@ function blokAgi(blok: Blok, malzeme: MeshLambertMaterial, uzak: ReturnType<type
       ag.setMatrixAt(i, m);
       // Koltuktan koltuğa küçük ton farkı, düz boyalı bir yüzey gibi durmasını önler.
       const ton = 0.9 + (((k * 73 + s.no * 151) % 17) / 17) * 0.2;
-      ag.setColorAt(i++, renk.set(RENK[koltukRengi(blok, desen, s, k)]).multiplyScalar(ton));
+      ag.setColorAt(i++, renk.copy(BOYA[koltukRengi(blok, desen, s, k)]).multiplyScalar(ton));
     }
   }
   // Küre köşelerden bulunur; üç boyutlu kütüphanenin tek tek koltuk taraması gerekmez.
@@ -114,31 +118,38 @@ export function Koltuklar() {
   const kaynak = useMemo(() => {
     const yakin = koltukYakin();
     const uzak = koltukUzak();
+    const cokUzak = koltukCokUzak();
     const malzeme = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
     const aksamMalzemesi = new MeshLambertMaterial({ side: DoubleSide, color: "#dfe5ea" });
     return {
-      yakin, uzak, malzeme, aksamMalzemesi, gizli: [] as Gizli[],
+      yakin, uzak, cokUzak, malzeme, aksamMalzemesi, gizli: [] as Gizli[],
       aglar: bloklar.map((b) => blokAgi(b, malzeme, uzak)),
       havuzlar: [false, true].map((kabuk) => havuzKur(kabuk, aksamMalzemesi)),
       ek: ekAgi(malzeme, uzak),
     };
   }, []);
   const son = useRef(new Vector3(Infinity, 0, 0));
+  const kare = useRef(new Vector3());
 
   useEffect(() => () => {
     [...kaynak.aglar, kaynak.ek].forEach((a) => a.dispose());
     for (const { doku, koltuk, aksam } of kaynak.havuzlar) {
       [doku, koltuk.geometry, aksam.geometry, koltuk.material as MeshPhongMaterial, koltuk, aksam].forEach((x) => x.dispose());
     }
-    [kaynak.yakin, kaynak.uzak, kaynak.malzeme, kaynak.aksamMalzemesi].forEach((x) => x.dispose());
+    [kaynak.yakin, kaynak.uzak, kaynak.cokUzak, kaynak.malzeme, kaynak.aksamMalzemesi].forEach((x) => x.dispose());
   }, [kaynak]);
 
   useFrame(({ camera }) => {
-    if (camera.position.distanceToSquared(son.current) < 0.04) return;
+    // Yol boyunca her karede değil, epey ilerleyince ve durunca: her taşıma koltuk verisini ekran kartına yeniden yollar.
+    const adim = camera.position.distanceToSquared(kare.current);
+    kare.current.copy(camera.position);
+    const yol = camera.position.distanceToSquared(son.current);
+    if (yol < 0.04 || (adim > 0.0004 && yol < 4)) return;
     son.current.copy(camera.position);
     for (const a of kaynak.aglar) {
       const kure = a.boundingSphere!;
-      a.geometry = camera.position.distanceTo(kure.center) - kure.radius < YAKIN ? kaynak.yakin : kaynak.uzak;
+      const mesafe = camera.position.distanceTo(kure.center) - kure.radius;
+      a.geometry = mesafe < YAKIN ? kaynak.yakin : mesafe < COK_UZAK ? kaynak.uzak : kaynak.cokUzak;
     }
     havuzaTasi(kaynak.aglar, kaynak.havuzlar, kaynak.gizli, camera.position);
     // Ek koltuklar genel görünümde seçilmez.

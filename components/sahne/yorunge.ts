@@ -24,6 +24,8 @@ export class Yorunge {
   private s = new Spherical();
   private v = new Vector3();
   private ivme: Nokta = [0, 0];
+  /** Tekerlekten kalan yakınlaşma, oranın logaritması. */
+  private yakin = 0;
   private son = 0;
   private kare = 0;
   private birak: () => void;
@@ -53,7 +55,13 @@ export class Yorunge {
       ["wheel", (e: WheelEvent) => {
         if (!this.acik) return;
         e.preventDefault();
-        this.uygula(0, 0, 0.95 ** (-Math.sign(e.deltaY) * Math.min(3, Math.abs(e.deltaY * (e.deltaMode ? 16 : 1)) * 0.01)));
+        // Tekerleğin tıkları birikir ve birkaç kareye yayılır; görüntü zıplamaz.
+        const istek = -Math.log(0.95) * Math.sign(e.deltaY) * Math.min(3, Math.abs(e.deltaY * (e.deltaMode ? 16 : 1)) * 0.01);
+        const yakin = clamp(this.yakin + istek, -1, 1);
+        this.dur();
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.uygula(0, 0, Math.exp(yakin));
+        this.yakin = yakin;
+        this.yakinlas(performance.now() - 16);
       }],
     ];
     olaylar.forEach(([ad, f]) => el.addEventListener(ad, f as EventListener, { passive: false }));
@@ -63,6 +71,18 @@ export class Yorunge {
   private dur() {
     cancelAnimationFrame(this.kare);
     this.ivme = [0, 0];
+    this.yakin = 0;
+  }
+
+  private yakinlas(once: number) {
+    this.kare = requestAnimationFrame(() => {
+      if (!this.acik) return this.dur();
+      const simdi = performance.now();
+      const pay = Math.abs(this.yakin) < 0.004 ? this.yakin : this.yakin * (1 - Math.exp(-Math.min(50, simdi - once) / 70));
+      this.yakin -= pay;
+      this.uygula(0, 0, Math.exp(pay));
+      if (this.yakin) this.yakinlas(simdi);
+    });
   }
 
   private savur(once: number) {

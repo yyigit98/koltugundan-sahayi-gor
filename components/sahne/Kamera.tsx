@@ -10,12 +10,15 @@ import { blokBul } from "@/lib/veri";
 import { Yorunge } from "./yorunge";
 
 /** Geçiş süresi, milisaniye. Kare sayısına değil saate bağlıdır. */
-const SURE = 1100;
+const SURE = 1000;
+/** Yan koltuğa veya arka sıraya geçmek: hemen başlar ki art arda basınca takılmasın. */
+const ADIM_SURE = 380;
+const ADIM = 6;
 const SOKAK_SURE = 1700;
 /** Koltukta kamera, gözün hemen önündeki bu noktanın çevresinde döner: başını çevirmek gibi. */
 const ON = 0.05;
 
-type Gecis = { baslangic: number | null; sure: number; cevreden: boolean; aninda: boolean; konum: Vector3; bakis: Vector3; fov: number; konum0: Vector3; bakis0: Vector3; fov0: number };
+type Gecis = { baslangic: number | null; sure: number; adim: boolean; cevreden: boolean; aninda: boolean; konum: Vector3; bakis: Vector3; fov: number; konum0: Vector3; bakis0: Vector3; fov0: number };
 
 export function Kamera() {
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -63,10 +66,12 @@ export function Kamera() {
     const yon = kamera.getWorldDirection(new Vector3());
     if (ayniYer) bakis = konum.clone().addScaledVector(yon, 60);
 
+    const adim = koltukta && oncekiKoltuk.current && kamera.position.distanceTo(konum) < ADIM;
     d.acik = false;
     gecis.current = {
       baslangic: null,
-      sure: sokak ? SOKAK_SURE : SURE,
+      sure: sokak ? SOKAK_SURE : adim ? ADIM_SURE : SURE,
+      adim,
       cevreden: disarida(kamera.position) && (sokak !== undefined || kamera.position.y < 20),
       aninda: ilk.current || matchMedia("(prefers-reduced-motion: reduce)").matches,
       konum, bakis, fov,
@@ -86,7 +91,7 @@ export function Kamera() {
     if (!g || !d) return;
     g.baslangic ??= performance.now();
     const t = g.aninda ? 1 : Math.min(1, (performance.now() - g.baslangic) / g.sure);
-    const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    const e = g.adim ? 1 - (1 - t) ** 3 : t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     if (g.cevreden) kamera.position.set(...disYol(g.konum0.toArray(), g.konum.toArray(), e));
     else kamera.position.lerpVectors(g.konum0, g.konum, e);
     const bakis = g.bakis0.clone().lerp(g.bakis, e);

@@ -107,6 +107,11 @@ html:has(.anasayfa) { scroll-behavior: smooth; scroll-padding-top: 4rem; }
 @media (prefers-reduced-motion: reduce) { html:has(.anasayfa) { scroll-behavior: auto; } }
 /* Forma çubukları */
 .cubuklu { background: repeating-linear-gradient(90deg, var(--color-sari) 0 1.5rem, var(--color-lacivert) 1.5rem 3rem); }
+/* Kaydırmaya bağlı canlandırması olmayan tarayıcıda (eski Safari) tur yazısı yalnızca kendi durağında görünür. */
+@supports not (animation-timeline: view()) {
+  .adim-metni { opacity: 0; transition: opacity .25s; }
+  .adim-metni[data-gorunur] { opacity: 1; }
+}
 /* Bölümler ekrana girerken belirir; desteklemeyen tarayıcıda ve "hareketi azalt" açıkken hep görünür. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {

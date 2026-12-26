@@ -1,7 +1,7 @@
 "use client";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh } from "three";
 import { useDepo } from "@/lib/depo";
 import { koltukRengi } from "@/lib/desen";
 import { enYakinKoltuk, gozNoktasi, koltukKonumu, sahaYonu, siraBul } from "@/lib/koltuk";
@@ -10,6 +10,10 @@ import type { Secim } from "@/lib/tipler";
 import { blokBul, bloklar, desenBul } from "@/lib/veri";
 import { blokYuzeyleri, carpismaAgi } from "@/lib/yapi";
 import { agdanGeometri, koltukYakin } from "./geometri";
+
+/** Sürüklerken altta koltuk aranmaz; sürükleme zaten seçim sayılmaz. */
+let surukluyor = false;
+export const ara = function (this: Mesh, ...a: Parameters<Mesh["raycast"]>) { if (!surukluyor) Mesh.prototype.raycast.apply(this, a); };
 
 type Ustunde = ReturnType<typeof useDepo.getState>["ustunde"];
 const ayni = (a: Secim | null | undefined, b: Secim | null | undefined) => a?.blok === b?.blok && a?.sira === b?.sira && a?.koltuk === b?.koltuk;
@@ -30,8 +34,8 @@ export function Tiklama() {
   // Başladığı yere dönen sürükleme de sayılsın diye en uzak nokta tutulur.
   useEffect(() => {
     let x = 0, y = 0;
-    const bas = (e: PointerEvent) => { [x, y] = [e.clientX, e.clientY]; yol.current = e.isPrimary ? 0 : 99; };
-    const oynat = (e: PointerEvent) => { yol.current = Math.max(yol.current, Math.hypot(e.clientX - x, e.clientY - y)); };
+    const bas = (e: PointerEvent) => { [x, y] = [e.clientX, e.clientY]; yol.current = e.isPrimary ? 0 : 99; surukluyor = false; };
+    const oynat = (e: PointerEvent) => { yol.current = Math.max(yol.current, Math.hypot(e.clientX - x, e.clientY - y)); surukluyor = e.buttons > 0 && yol.current > 8; };
     tuval.addEventListener("pointerdown", bas);
     const cik = () => ustundeAyarla(null);
     tuval.addEventListener("pointermove", oynat);
@@ -44,7 +48,7 @@ export function Tiklama() {
   }, [tuval]);
   return (
     <mesh
-      geometry={g} visible={false}
+      geometry={g} visible={false} raycast={ara}
       onPointerMove={(e) => {
         // Yalnızca fare: dokunmada imleç yoktur, sürüklerken de bilgi gösterilmez.
         if (useDepo.getState().mod === "cephe" || e.pointerType !== "mouse" || e.buttons || e.faceIndex == null) return ustundeAyarla(null);

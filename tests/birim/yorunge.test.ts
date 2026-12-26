@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { PerspectiveCamera } from "three";
 import { Yorunge } from "../../components/sahne/yorunge.ts";
 
-type Olay = { pointerId: number; clientX: number; clientY: number; timeStamp: number; button: number; pointerType: string };
+type Olay = { deltaY?: number; deltaMode?: number; preventDefault?: () => void; pointerId: number; clientX: number; clientY: number; timeStamp: number; button: number; pointerType: string };
 
 function kur() {
   const dinle = new Map<string, (e: Olay) => void>();
@@ -20,7 +20,8 @@ function kur() {
   y.hedef.set(0, 6, 0);
   let zaman = 0;
   const olay = (ad: string, id: number, x: number, yy: number) => dinle.get(ad)!({ pointerId: id, clientX: x, clientY: yy, timeStamp: (zaman += 16), button: 0, pointerType: "touch" });
-  return { kamera, y, olay, kareler };
+  const tekerlek = (deltaY: number) => dinle.get("wheel")!({ deltaY, deltaMode: 0, preventDefault() {}, pointerId: 0, clientX: 0, clientY: 0, timeStamp: zaman, button: 0, pointerType: "mouse" });
+  return { kamera, y, olay, tekerlek, kareler };
 }
 type Kurulum = ReturnType<typeof kur>;
 
@@ -90,4 +91,23 @@ test("parmak savrulunca dönüş sürer ve durur; durup bırakınca savrulmaz", 
   for (let i = 0; i < 6; i++) k.olay("pointermove", 9, 0, 0);
   k.olay("pointerup", 1, 140, 250);
   assert.equal(k.kareler.length, 0);
+});
+
+test("tekerlek görüntüyü zıplatmaz: tıklar birikir, karelere yayılır ve aynı yere varır", async () => {
+  const k = kur();
+  Object.assign(k.y, { uzaklik: [0, 2000], egim: [0, Math.PI] });
+  const uzak = () => k.kamera.position.distanceTo(k.y.hedef);
+  const bas = uzak();
+  for (let i = 0; i < 3; i++) k.tekerlek(-100);
+  assert.equal(uzak(), bas, "tık anında sıçrama olmamalı");
+  let [onceki, kare, enBuyuk] = [bas, 0, 0];
+  while (k.kareler.length && kare < 200) {
+    await new Promise((r) => setTimeout(r, 12));
+    k.kareler.shift()!();
+    enBuyuk = Math.max(enBuyuk, onceki / uzak());
+    onceki = uzak();
+    kare++;
+  }
+  assert.ok(Math.abs(uzak() - bas * 0.95 ** 3) < 0.5, String(uzak() / bas));
+  assert.ok(kare > 8 && kare < 200 && enBuyuk < 1.06, `${kare} kare, en büyük adım ${enBuyuk}`);
 });

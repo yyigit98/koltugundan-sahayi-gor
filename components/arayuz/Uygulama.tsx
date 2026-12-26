@@ -110,7 +110,7 @@ export function Uygulama({ baslangicBlok }: { baslangicBlok?: string }) {
   };
 
   const ikincil = "flex min-h-11 min-w-15 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs genis:flex-row genis:gap-2 genis:text-[0.9375rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-white/8 disabled:opacity-40";
-  const ustDugme = "min-h-11 min-w-11 rounded-full border border-white/15 bg-gece/75 px-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-yuzey-2 aria-pressed:border-sari aria-pressed:bg-sari aria-pressed:text-gece genis:px-4 genis:text-base";
+  const ustDugme = "min-h-11 min-w-11 rounded-full border border-white/15 bg-gece/85 px-3 text-sm font-semibold text-white transition-colors hover:bg-yuzey-2 aria-pressed:border-sari aria-pressed:bg-sari aria-pressed:text-gece genis:px-4 genis:text-base";
 
   return (
     <main className="uygulama" data-mod={mod}>

@@ -7,6 +7,7 @@ import { GENEL_FOV } from "@/lib/kamera";
 import { adlariYerlestir } from "./AdYerleri";
 import { Cephe } from "./Cephe";
 import { Cevre } from "./Cevre";
+import { Cozunurluk } from "./Cozunurluk";
 import { Etiketler } from "./Etiketler";
 import { Kamera } from "./Kamera";
 import { Koltuklar } from "./Koltuklar";
@@ -32,6 +33,8 @@ function Gozlem({ kuruldu }: { kuruldu: boolean }) {
     invalidate();
   }, [kuruldu, invalidate]);
   useEffect(() => {
+    // Hata denetimi, gölgelendirici her derlendiğinde ekran kartını bekletir.
+    gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     let onceki = -1;
     const birak = addAfterEffect(() => {
       const { render, memory } = gl.info;
@@ -46,6 +49,8 @@ function Gozlem({ kuruldu }: { kuruldu: boolean }) {
       });
       if (useDepo.getState().mod === "genel") adlariYerlestir(camera, gl.domElement.clientWidth, gl.domElement.clientHeight);
       if (tamam.current && !useDepo.getState().hazir) {
+        // Henüz görünmeyenler de şimdiden derlenir; ilk göründüklerinde takılma olmaz.
+        void gl.compileAsync(scene, camera).catch(() => {});
         ayarla({ hazir: true });
         // Arayüz şimdi açılır; tribün adlarının yerleşmesi için bir kare daha.
         requestAnimationFrame(() => invalidate());
@@ -105,6 +110,7 @@ function Asamali() {
     <>
       <Isik />
       {anlati ? <Suspense fallback={null}><AnlatiKamera /></Suspense> : <Kamera />}
+      <Cozunurluk />
       <Saha />
       {asama === SON_ASAMA && <Suspense fallback={null}><Gokyuzu /></Suspense>}
       {asama > 0 && <Tribun />}

@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, type Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace, TextureLoader, type WebGLProgramParametersWithUniforms,
+  MeshLambertMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace, Texture, type WebGLProgramParametersWithUniforms,
 } from "three";
 import cevre from "@/data/cevre.json";
 import { DIS_NOKTALAR } from "@/lib/noktalar";
@@ -49,9 +49,19 @@ function golgelendirici(pencere: boolean) {
   };
 }
 
+/** Büyük görsel arka planda çözülür; hazır bellek yüklenirken sahne takılmaz. */
+async function gorsel(yol: string): Promise<Texture> {
+  const r = await fetch(yol);
+  if (!r.ok) throw new Error(String(r.status));
+  const d = new Texture(await createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }));
+  d.flipY = false;
+  d.needsUpdate = true;
+  return d;
+}
+
 async function yukle(): Promise<Parca> {
   const [doku, veri] = await Promise.all([
-    new TextureLoader().loadAsync(`/cevre/zemin${TELEFON ? "-kucuk" : ""}.webp`),
+    gorsel(`/cevre/zemin${TELEFON ? "-kucuk" : ""}.webp`),
     fetch(cevre.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))),
   ]);
   // Dosya düzeni: scripts/cevre-uret.ts
