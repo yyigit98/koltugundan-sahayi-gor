@@ -117,6 +117,7 @@ writeFileSync(BLOKLAR, metin + "\n");
 const eskiLed = oku<LedVerisi>(LED);
 const seritler: LedVerisi["seritler"] = [
   { id: "loca", yukseklik: 0.8, dogrulandi: false, aktif: true, kapali: true,
+    video: { kaynak: "/led/fbsk-app.mp4", afis: "/led/fbsk-app.webp", oran: 24 },
     yol: halka(KESIT.loca.d - 0.12, KESIT.loca.led).map(yuvarla) },
   { id: "ust-kenar", yukseklik: 0.8, dogrulandi: false, aktif: false, kapali: true,
     yol: halka(KESIT.ust.d - 0.62, KESIT.loca.tavan + 0.1).map(yuvarla) },

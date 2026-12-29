@@ -7,6 +7,9 @@ const olcum = (p: Page, ad: string) => tuval(p).getAttribute(`data-${ad}`).then(
 /** GPU'suz makinede tek kare saniyeler sürebilir; beklemeler ona göre uzar, sınırlar değişmez. */
 const YAVAS = !!process.env.CI;
 
+// Loca şeridindeki video sahneyi sürekli çizdirir. Kare sayan testler videosuz, afişle çalışır.
+test.beforeEach(({ page }) => page.route("**/led/*.mp4", (r) => r.fulfill({ status: 204 })));
+
 async function hazir(p: Page) {
   await expect(p.getByText("Stadyum kuruluyor…")).toBeHidden({ timeout: YAVAS ? 120_000 : 40_000 });
 }
@@ -179,6 +182,18 @@ test("LED kapalıyken hareketsiz sahne hiç çizilmez", async ({ page }) => {
   const once = await olcum(page, "kare");
   await page.waitForTimeout(9000);
   expect(await olcum(page, "kare")).toBe(once);
+});
+
+test("loca şeridindeki video oynar; LED kapanınca durur", async ({ page }) => {
+  await page.unroute("**/led/*.mp4");
+  // Küçük sahne ekran kartsız makinede de art arda çizilebilir.
+  await page.setViewportSize({ width: 900, height: 520 });
+  await page.goto("/stadyum");
+  await hazir(page);
+  const ilk = await olcum(page, "kare");
+  await expect.poll(async () => (await olcum(page, "kare")) - ilk).toBeGreaterThan(10);
+  await page.getByRole("button", { name: "LED" }).click();
+  await durulsun(page);
 });
 
 test("LED açıkken 8 saniyede tek kare çizilir, 'hareketi azalt' açıkken hiç", async ({ page }) => {

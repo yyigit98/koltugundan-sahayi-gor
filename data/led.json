@@ -6,6 +6,11 @@
       "dogrulandi": false,
       "aktif": true,
       "kapali": true,
+      "video": {
+        "kaynak": "/led/fbsk-app.mp4",
+        "afis": "/led/fbsk-app.webp",
+        "oran": 24
+      },
       "yol": [
         [71.6, 13, 64.58],
         [-71.6, 13, 64.58],

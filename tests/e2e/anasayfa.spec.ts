@@ -4,6 +4,9 @@ const YAVAS = !!process.env.CI;
 const kare = (p: Page) => p.locator("canvas").getAttribute("data-kare").then(Number);
 const sahne = (p: Page) => expect.poll(() => p.locator("canvas").getAttribute("data-kare"), { timeout: YAVAS ? 120_000 : 40_000 }).not.toBeNull();
 
+// LED videosu ekran kartsız makinede sahneyi sürekli çizdirip sayfayı yavaşlatır; burada afiş yeter.
+test.beforeEach(({ page }) => page.route("**/led/*.mp4", (r) => r.fulfill({ status: 204 })));
+
 for (const [ad, width, height] of [["telefon", 375, 812], ["masaustu", 1440, 900]] as const) {
   test(`${ad}: ana sayfa turu hatasız kayar, taşma yok, çizim bütçesi tutar`, async ({ page }, bilgi) => {
     const hatalar: string[] = [];

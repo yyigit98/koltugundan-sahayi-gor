@@ -41,7 +41,7 @@ npm run dev        # http://localhost:3000
 
 - `data/bloklar.2026-27.json`: koltuk verisinin tek kaynağı. 3B koltuklar, menü, bağlantılar ve tıklama buradan beslenir.
 - `data/paket.json`: aynı verinin tarayıcıya giden sıkı hâli; `npm run dev` ve `npm run build` kendiliğinden yeniler, elle düzenleme.
-- `data/led.json`: LED şeritleri ve çatı altındaki reklam panoları (`panolar`). Panoya kendi görselini koymak için `public/pano/` altına ekleyip `gorsel` alanını değiştir. `gorsel: null` olan içerik ve `aktif: false` olan şerit çizilmez.
+- `data/led.json`: LED şeritleri ve çatı altındaki reklam panoları (`panolar`). Panoya kendi görselini koymak için `public/pano/` altına ekleyip `gorsel` alanını değiştir. Şeride `video` verilirse ortak içerik yerine o video döngüyle oynar (localar arasındaki `loca` şeridi böyledir). `gorsel: null` olan içerik ve `aktif: false` olan şerit çizilmez.
 - `lib/`: Three.js'e bağlı olmayan hesaplar. `lib/yapi.ts` gri kutu yapıyı, `lib/halka.ts` ana ölçüleri tutar.
 - `lib/cati.ts`: çatı membranı ve üstündeki MUSTAFA KEMAL ATATÜRK yazısı; oranlar hava fotoğrafından alındı.
 - `lib/loca.ts`: iki katlı loca terasları ve loca numaraları.

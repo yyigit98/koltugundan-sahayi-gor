@@ -63,6 +63,8 @@ export type LedSerit = {
   kapali: boolean;
   /** Yerde duran pano: arkasına kasa ve ayak çizilir, LED kapalıyken de görünür. */
   kasa?: boolean;
+  /** Doluysa ortak içerik sırası yerine bu video döngüyle oynar. `afis` video gelene kadar görünür; `oran` en / boy. */
+  video?: { kaynak: string; afis: string; oran: number };
   /** Sahadan bakınca soldan sağa sıralı; yoksa yazı ters okunur. */
   yol: Nokta[];
 };

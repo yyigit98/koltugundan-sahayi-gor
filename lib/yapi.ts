@@ -552,11 +552,14 @@ export function ledKasaAgi(seritler: LedSerit[]): Ag {
 /** 4096 piksellik görselin 200 piksel/metre ile kapladığı uzunluk. */
 export const KARO = 20.48;
 
+/** Şeritte bir tekrarın hedef boyu: videoda kendi oranından, görselde KARO. */
+export const ledKarosu = (s: LedSerit) => (s.video ? s.yukseklik * s.video.oran : KARO);
+
 /** Tekrar sayısı tama yuvarlanır; dikişte veya uçta yarım görsel kalmaz. */
 export function ledSeridi(serit: LedSerit) {
   const yol = serit.kapali ? [...serit.yol, serit.yol[0]] : serit.yol;
   const uzunluk = yol.reduce((t, p, i) => (i ? t + Math.hypot(...p.map((v, j) => v - yol[i - 1][j])) : 0), 0);
-  const karo = uzunluk / Math.max(1, Math.round(uzunluk / KARO));
+  const karo = uzunluk / Math.max(1, Math.round(uzunluk / ledKarosu(serit)));
   const konum: number[] = [], uv: number[] = [], sira: number[] = [];
   let m = 0;
   yol.forEach((p, i) => {

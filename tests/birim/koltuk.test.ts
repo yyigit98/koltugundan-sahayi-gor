@@ -9,7 +9,7 @@ import { grupYeri } from "../../lib/loca.ts";
 import { ac, paketle, SAPMA } from "../../lib/paket.ts";
 import { genelKamera, GENEL_FOV, HEDEF } from "../../lib/kamera.ts";
 import { blokAdedi, enYakinKoltuk, koltukKonumu, koltukVar, sahaYonu, sinirla, siraBul } from "../../lib/koltuk.ts";
-import { blokYuzeyleri, catiDilimleri, catiKotu, etkinPanolar, KARO, ledSeridi } from "../../lib/yapi.ts";
+import { blokYuzeyleri, catiDilimleri, catiKotu, etkinPanolar, ledKarosu, ledSeridi } from "../../lib/yapi.ts";
 import { halka, KESIT, TRIBUN, uzaklik } from "../../lib/halka.ts";
 import type { LedVerisi, Nokta, StadyumVerisi } from "../../lib/tipler.ts";
 
@@ -115,7 +115,7 @@ test("LED: her parça sahadan düz okunur, halka boşluksuz kapanır, tekrar tam
     }
     const tekrar = g.uv[g.uv.length - 2];
     assert.ok(Math.abs(tekrar - Math.round(tekrar)) < 1e-6);
-    assert.ok(Math.abs(g.uzunluk / Math.round(tekrar) - KARO) / KARO < 0.05);
+    assert.ok(Math.abs(g.uzunluk / Math.round(tekrar) - ledKarosu(s)) / ledKarosu(s) < 0.05);
   }
 });
 
