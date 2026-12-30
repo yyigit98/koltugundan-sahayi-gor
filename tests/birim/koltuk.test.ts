@@ -8,9 +8,9 @@ import { CATI_YAZILARI, catiAgi, catiYaziYuzleri, YAZI_GOZU } from "../../lib/ca
 import { grupYeri } from "../../lib/loca.ts";
 import { ac, paketle, SAPMA } from "../../lib/paket.ts";
 import { genelKamera, GENEL_FOV, HEDEF } from "../../lib/kamera.ts";
-import { blokAdedi, enYakinKoltuk, koltukKonumu, koltukVar, sahaYonu, sinirla, siraBul } from "../../lib/koltuk.ts";
-import { blokYuzeyleri, catiDilimleri, catiKotu, etkinPanolar, ledKarosu, ledSeridi } from "../../lib/yapi.ts";
-import { halka, KESIT, TRIBUN, uzaklik } from "../../lib/halka.ts";
+import { blokAdedi, enYakinKoltuk, girisOrani, koltukKonumu, koltukVar, sahaYonu, sinirla, siraBul } from "../../lib/koltuk.ts";
+import { blokYuzeyleri, catiDilimleri, catiKotu, etkinPanolar, kapiAraligi, ledKarosu, ledSeridi, ustYapiAgi } from "../../lib/yapi.ts";
+import { halka, KALE_GIRIS, KAPI, kapiArmasi, KESIT, TRIBUN, uzaklik } from "../../lib/halka.ts";
 import type { LedVerisi, Nokta, StadyumVerisi } from "../../lib/tipler.ts";
 
 const oku = (y: string) => JSON.parse(readFileSync(new URL(y, import.meta.url), "utf8"));
@@ -270,4 +270,33 @@ test("paketlenen veri kaynağın aynısıdır ve günceldir", () => {
 
 test("her sırada koltuklar 1'den başlar ve atlamadan gider", () => {
   for (const b of veri.bloklar) for (const s of b.siralar) assert.equal(s.ilkKoltuk, 1, `${b.id} sıra ${s.no}`);
+});
+
+test("kapı iki adidas logosunun arasında, kale arkası üst katında her düz bloğun ortasında bir giriş var", () => {
+  const girisli = (id: string) => bul(id)!.siralar.filter((s) => girisOrani(s)).map((s) => s.no);
+  assert.deepEqual(girisli(KAPI.blok), Array.from({ length: KAPI.son }, (_, i) => i + 1));
+  const [x0, x1] = kapiAraligi(veri.bloklar);
+  const logo = veri.desenler.find((d) => d.id === "adidas")!.bloklar.map((id) => bul(id)!.siralar[0]);
+  assert.ok(x0 < logo[0].son[0] && x1 > logo[1].bas[0] && x0 - x1 > 2.5);
+  assert.ok(Math.abs(kapiArmasi()[0] - (x0 + x1) / 2) < 0.03);
+  const olan = veri.bloklar.filter((b) => b.siralar.some((s) => girisOrani(s))).map((b) => b.id);
+  assert.deepEqual(olan, ["maraton-alt-e", ..."bcdefg".split("").map((h) => `guney-ust-${h}`), ..."bcdefg".split("").map((h) => `kuzey-ust-${h}`)]);
+  for (const id of olan.slice(1)) assert.equal(girisli(id).length, KALE_GIRIS.son, id);
+});
+
+test("kuzey ve güneyde iki kat arasında açık boşluk var, LED üst katın alnında durur", () => {
+  const { loca, loca2, kaleUst } = KESIT;
+  assert.ok(kaleUst.alinAlt - loca2.y > 2);
+  for (const p of led.seritler.find((s) => s.id === "loca")!.yol.slice(2, 6)) {
+    assert.ok(p[1] === loca.led && Math.abs(p[0]) - TRIBUN.onX < kaleUst.d);
+  }
+  // Boşluğun ortasında, alt katın arkasından koridorun dibine kadar kale arkasını kapatan duvar yok.
+  const { konum: k } = ustYapiAgi();
+  const y = (loca2.y + kaleUst.alinAlt) / 2;
+  for (let i = 0; i < k.length; i += 9) {
+    const [xs, ys, zs] = [0, 1, 2].map((e) => [k[i + e], k[i + 3 + e], k[i + 6 + e]]);
+    const d = xs.map((v) => Math.abs(v) - TRIBUN.onX);
+    const genis = Math.max(...zs) - Math.min(...zs) > 10 && zs.every((z) => Math.abs(z) <= TRIBUN.kisa + 0.1);
+    if (genis && Math.min(...ys) < y && Math.max(...ys) > y) assert.ok(Math.min(...d) >= kaleUst.boslukD - 0.1 || Math.max(...d) < 0, `${d}`);
+  }
 });

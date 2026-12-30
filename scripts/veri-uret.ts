@@ -3,7 +3,7 @@
  * `dogrulandi: true` olan bloklar ve şeritler ile LED içerik listesi korunur, üzerine yazılmaz.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { ara, duzKenar, GIRIS, halka, KALE_UST_SIRA, KESIT, KOLTUK_ARALIGI, KOSE_ACIKLIGI, MERDIVEN, SAHA, TRIBUN, tribunHatti, uzaklik } from "../lib/halka.ts";
+import { ara, duzKenar, GIRIS, halka, KALE_GIRIS, KAPI, katKesiti, KESIT, KOLTUK_ARALIGI, KOSE_ACIKLIGI, ledHatti, MERDIVEN, SAHA, TRIBUN, tribunHatti, uzaklik } from "../lib/halka.ts";
 import { GRUP } from "../lib/loca.ts";
 import { kuleYuzu } from "../lib/yapi.ts";
 import type { Blok, Kat, LedVerisi, Nokta, Pano, Sira, StadyumVerisi, Tribun } from "../lib/tipler.ts";
@@ -17,15 +17,22 @@ const yuvarla = (p: Nokta) => p.map((n) => Math.round(n * 100) / 100) as Nokta;
  * Çevre sırasıyla parçalar: çevrenin `kenar` köşesinden başlar, `adim` köşe ilerler.
  * Kale arkaları köşeleri de kapsar. Harfler alt katta I-P, üst katta A-H (12numara.org ve Ticketfoni uyuşuyor).
  */
-type Parca = { kenar: number; adim: number; blok: number };
+type Parca = { kenar: number; adim: number; blok: number; sutunlar?: number[] };
+/**
+ * Uzun tribünlerin alt katında blok başına koltuk sütunu, A'dan I'ya (fotoğraf): Maraton'da kapılı E geniş, iki yanı dar;
+ * Fenerium'da tünelin üstündeki E komşularının yaklaşık iki katı. E'nin iki yanındaki merdiven `GENIS` kadar geniştir.
+ */
+const ALT_SUTUN = { maraton: [32, 32, 31, 30, KAPI.sutun, 30, 31, 32, 32], fenerium: [29, 29, 29, 29, 54, 29, 29, 29, 29] };
+const GENIS = 0.92;
 const uzun = (kenar: number) => (): Parca[] => [{ kenar, adim: 1, blok: 9 }];
+const altli = (kenar: number, sutunlar: number[]) => (kat: Kat) => uzun(kenar)().map((p) => (kat === "alt" ? { ...p, sutunlar } : p));
 const kale = (duz: number) => (kat: Kat): Parca[] => [
   // Üst katta köşenin uzun tribüne bakan yarısı kuledir.
   kat === "alt" ? { kenar: duz - 2, adim: 2, blok: 1 } : { kenar: duz - 1, adim: 1, blok: 1 },
   { kenar: duz, adim: 1, blok: 6 },
   { kenar: duz + 1, adim: kat === "alt" ? 2 : 1, blok: 1 },
 ];
-const TRIBUNLER: [Tribun, (kat: Kat) => Parca[]][] = [["maraton", uzun(0)], ["guney", kale(3)], ["fenerium", uzun(6)], ["kuzey", kale(9)]];
+const TRIBUNLER: [Tribun, (kat: Kat) => Parca[]][] = [["maraton", altli(0, ALT_SUTUN.maraton)], ["guney", kale(3)], ["fenerium", altli(6, ALT_SUTUN.fenerium)], ["kuzey", kale(9)]];
 
 const eski = new Map((oku<StadyumVerisi>(BLOKLAR)?.bloklar ?? []).map((b) => [b.id, b]));
 const bloklar: Blok[] = [];
@@ -35,15 +42,15 @@ for (const [tribun, parcalar] of TRIBUNLER) {
     const loca = kat !== "alt" && kat !== "ust";
     if (loca && tribun !== (kat === "k1907" ? "fenerium" : "maraton")) continue;
     const kaleArkasi = tribun === "guney" || tribun === "kuzey";
-    const olcu = KESIT[kat];
+    const olcu = katKesiti({ kat, tribun });
     let harfNo = kaleArkasi && kat === "alt" ? 8 : 0;
-    for (const { kenar, adim, blok: blokSayisi } of loca ? [{ kenar: parcalar(kat)[0].kenar, adim: 1, blok: 1 }] : parcalar(kat)) {
+    for (const { kenar, adim, blok: blokSayisi, sutunlar } of loca ? [{ kenar: parcalar(kat)[0].kenar, adim: 1, blok: 1 }] : parcalar(kat)) {
       const kose = !duzKenar(kenar);
       for (let b = 0; b < blokSayisi; b++) {
         const harf = loca ? "" : String.fromCharCode(65 + harfNo++);
         const id = loca ? `${tribun}-${kat === "k1907" ? "1907" : `loca-${kat.slice(-1)}`}` : `${tribun}-${kat}-${harf.toLowerCase()}`;
         const siralar: Sira[] = [];
-        for (let s = kose && kat === "alt" ? KOSE_ACIKLIGI.sira : 0; s < (kaleArkasi && kat === "ust" ? KALE_UST_SIRA : olcu.sira); s++) {
+        for (let s = kose && kat === "alt" ? KOSE_ACIKLIGI.sira : 0; s < olcu.sira; s++) {
           const [d, y] = [olcu.d + s * olcu.derinlik, olcu.y + s * olcu.basamak];
           const h = halka(d, y);
           // Alt köşe bloğu iki tribünün uçlarını düz çizgiyle birleştirir.
@@ -60,22 +67,27 @@ for (const [tribun, parcalar] of TRIBUNLER) {
             });
             continue;
           }
-          // Üst katta blok başına 28 koltuk; köşe bloklarında genişlik ne kadarsa o kadar.
+          // Üst katta blok başına 28 koltuk; köşe bloklarında genişlik ne kadarsa ondan bir eksik (toplam TFF kapasitesini aşmasın).
           const aralik = kat === "ust" ? 0.49 : KOLTUK_ARALIGI;
-          const sutun = Math.min(Math.floor((boy / blokSayisi - MERDIVEN) / aralik), kat === "ust" && !kose ? 28 : Infinity);
-          const orta = (b + 0.5) / blokSayisi;
+          const sutun = sutunlar?.[b] ?? Math.min(Math.floor((boy / blokSayisi - MERDIVEN) / aralik) - (kose && kat === "ust" ? 1 : 0), kat === "ust" && !kose ? 28 : Infinity);
+          // Sütun sayısı verilen katta blok genişlikleri koltukla orantılıdır, kalan pay merdivenlere eşit dağılır.
+          const pay = sutunlar ? (boy - 2 * GENIS - sutunlar.reduce((t, n) => t + n) * aralik) / blokSayisi : 0;
+          const orta = sutunlar ? (sutunlar.slice(0, b).reduce((t, n) => t + n * aralik + pay, 0) + (Number(b > 3) + Number(b > 4)) * GENIS + (sutun * aralik + pay) / 2) / boy : (b + 0.5) / blokSayisi;
           const yari = (sutun * aralik) / 2 / boy;
           // Üst katta tribün girişine bakan uçlar, alt köşede açıklığa bakan uç kısalır.
-          const giriste = !kose && kat === "ust" && s + 1 >= GIRIS.ilk && s + 1 <= GIRIS.son;
+          const giriste = !kaleArkasi && kat === "ust" && s + 1 >= GIRIS.ilk && s + 1 <= GIRIS.son;
           const acik = kat === "alt" && s < KOSE_ACIKLIGI.sira && (kenar === 3 || kenar === 9);
           const [solKes, sagKes] = [b === 0, b === blokSayisi - 1].map((ucta) => (giriste && !ucta ? GIRIS.koltuk : acik && ucta ? KOSE_ACIKLIGI.koltuk : 0));
+          // İçinden geçilen girişler: Maraton Alt E'nin kapısı ve kale arkası üst katının blok ortaları.
+          const oyuk = id === KAPI.blok ? KAPI : kaleArkasi && kat === "ust" && !kose ? { ...KALE_GIRIS, solda: (sutun - KALE_GIRIS.koltuk) / 2 } : null;
           siralar.push({
             no: s + 1,
             bas: yuvarla(ara(p, q, orta - yari + (solKes * aralik) / boy)),
             son: yuvarla(ara(p, q, orta + yari - (sagKes * aralik) / boy)),
             ilkKoltuk: 1,
             // Fenerium Alt E'yi tünelin üstünden çıkan orta merdiven ikiye böler.
-            ...(id === "fenerium-alt-e" ? { adet: sutun - 2, bosluklar: [{ sonra: sutun / 2 - 1, genislik: 2 * aralik }] } : { adet: sutun - solKes - sagKes, bosluklar: [] }),
+            ...(id === "fenerium-alt-e" ? { adet: sutun - 2, bosluklar: [{ sonra: sutun / 2 - 1, genislik: 2 * aralik }] }
+              : oyuk && s < oyuk.son ? { adet: sutun - oyuk.koltuk, bosluklar: [{ sonra: oyuk.solda, genislik: Math.round(oyuk.koltuk * aralik * 100) / 100, giris: true as const }] } : { adet: sutun - solKes - sagKes, bosluklar: [] }),
           });
         }
         const yeni: Blok = {
@@ -118,7 +130,7 @@ const eskiLed = oku<LedVerisi>(LED);
 const seritler: LedVerisi["seritler"] = [
   { id: "loca", yukseklik: 0.8, dogrulandi: false, aktif: true, kapali: true,
     video: { kaynak: "/led/fbsk-app.mp4", afis: "/led/fbsk-app.webp", oran: 24 },
-    yol: halka(KESIT.loca.d - 0.12, KESIT.loca.led).map(yuvarla) },
+    yol: ledHatti(0.12, KESIT.loca.led).map(yuvarla) },
   { id: "ust-kenar", yukseklik: 0.8, dogrulandi: false, aktif: false, kapali: true,
     yol: halka(KESIT.ust.d - 0.62, KESIT.loca.tavan + 0.1).map(yuvarla) },
   // Kale arkaları ve Maraton önü; yedek kulübelerinin olduğu Fenerium önü açık.
@@ -128,7 +140,7 @@ const seritler: LedVerisi["seritler"] = [
 ];
 // Çatı altındaki panolar: üst tribünün arka duvarının önünde, son sıranın başları üzerinde.
 const PANO_D = KESIT.ust.d + KESIT.ust.sira * KESIT.ust.derinlik - 0.5;
-const PANO_Y = KESIT.ust.y + KESIT.ust.sira * KESIT.ust.basamak + 1.3;
+const PANO_Y = KESIT.kaleUst.y + KESIT.kaleUst.sira * KESIT.kaleUst.basamak + 1.35;
 const panoSirasi = (kenar: number, ad: string, adet: number, genislik: number, yukseklik: number, gorsel: (i: number) => Partial<Pano>): Pano[] => {
   const h = halka(PANO_D, PANO_Y);
   const [p, q] = [h[kenar], h[(kenar + 1) % 12]];

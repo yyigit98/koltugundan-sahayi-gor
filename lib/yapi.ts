@@ -1,5 +1,5 @@
-import { aciklikKenari, ara, catiHalka, duzKenar, GIRIS, halka, KALE_UST_SIRA, KESIT, KOSE_ACIKLIGI, kuleKenari, MERDIVEN, tribunHatti, TRIBUN, uzaklik } from "./halka.ts";
-import { sahaYonu, siraBul } from "./koltuk.ts";
+import { aciklikKenari, ara, catiHalka, duzKenar, GIRIS, halka, kaleKenari, KAPI, KESIT, KOSE_ACIKLIGI, kuleKenari, ledHatti, MERDIVEN, tribunHatti, TRIBUN, uzaklik } from "./halka.ts";
+import { girisOrani, sahaYonu, siraBul } from "./koltuk.ts";
 import type { Blok, LedSerit, Nokta, Pano, Sira } from "./tipler.ts";
 
 /**
@@ -20,6 +20,11 @@ export function onalti(h: number): Renk {
 
 export const R = {
   beton: onalti(0x74777b), riht: onalti(0x65686d), basamak: onalti(0xc9ad6c), basamakRiht: onalti(0xa98f54),
+  /** Fotoğraflardan: kale arkaları sarı, Maraton ile Fenerium'un üst katı yazıdan ayrılan altın, alt katı turuncu merdivenli. */
+  basamakSari: onalti(0xf0c62a), basamakSariRiht: onalti(0xcaa21d), basamakTuruncu: onalti(0xe39d4e), basamakTuruncuRiht: onalti(0xbf7f3a),
+  basamakAltin: onalti(0xcf9a2c), basamakAltinRiht: onalti(0xa87a20), girisSari: onalti(0xf7cf2e), boslukTavan: onalti(0x2a2f36), boslukDuvar: onalti(0x1c2026), alin: onalti(0x3f454d),
+  /** Çatının alttan görünen çeliği koyudur; üstteki ana kirişler beyaz kalır. */
+  catiCelik: onalti(0x59625f), ortuMavi: onalti(0x2c43b5), locaKoyu: onalti(0x3a4149), suniCim: onalti(0x3f6b38),
   duvar: onalti(0xc3c7cc), betonUst: onalti(0x53575a), rihtUst: onalti(0x45494c), hali: onalti(0x5674a0), camKoyu: onalti(0x1a2027), ekran: onalti(0x5aa544),
   ortu: onalti(0x1c3f92), masa: onalti(0x8b8378), kule: onalti(0x9a9da1), karanlik: onalti(0x20252e), lacivert: onalti(0x12285c),
   cam: onalti(0x2a3a50), kolon: onalti(0xd9dde3), celik: onalti(0xe8ebef),
@@ -33,7 +38,7 @@ export const R = {
 };
 
 const BETONLAR = new Set<Renk>([
-  R.beton, R.betonUst, R.riht, R.rihtUst, R.basamak, R.basamakRiht, R.duvar, R.kule, R.zemin, R.pist, R.krem, R.kremAcik, R.tas, R.hali, R.masa, R.ortu,
+  R.beton, R.betonUst, R.riht, R.rihtUst, R.basamak, R.basamakRiht, R.duvar, R.basamakSari, R.basamakSariRiht, R.basamakTuruncu, R.basamakTuruncuRiht, R.basamakAltin, R.basamakAltinRiht, R.girisSari, R.alin, R.suniCim, R.kule, R.zemin, R.pist, R.krem, R.kremAcik, R.tas, R.hali, R.masa, R.ortu,
 ]);
 
 export class Cizici {
@@ -113,9 +118,14 @@ export function tribunAgi(bloklar: Blok[]): Ag {
       const [a, b] = onKenar(s);
       const [d, e] = arkaKenar(s, sonraki).map((p) => yukselt(p, s.bas[1]));
       const ust = sonraki ? sonraki.bas[1] : s.bas[1] + 0.5;
-      c.dortgen(a, b, e, d, zemin, [1.08, 1.08, 0.5, 0.5]);
-      c.dortgen(d, e, yukselt(e, ust), yukselt(d, ust), riht, [0.5, 0.5, 1.05, 1.05]);
+      const g = girisOrani(s);
+      for (const [t0, t1] of g ? [[0, g[0]], [g[1], 1]] : [[0, 1]]) {
+        const [a1, b1, d1, e1] = [ara(a, b, t0), ara(a, b, t1), ara(d, e, t0), ara(d, e, t1)];
+        c.dortgen(a1, b1, e1, d1, zemin, [1.08, 1.08, 0.5, 0.5]);
+        c.dortgen(d1, e1, yukselt(e1, ust), yukselt(d1, ust), riht, [0.5, 0.5, 1.05, 1.05]);
+      }
     });
+    oyukGiris(c, blok);
   }
 
   /** Bloğun `no` numaralı sırasının ucu; `arka` sonraki sıranın ön kenarını, `disari` tribün ucundaki payı verir. */
@@ -131,18 +141,20 @@ export function tribunAgi(bloklar: Blok[]): Ag {
     const ust = siraBul(blok, s.no + 1)?.bas[1] ?? y + 0.5;
     const ara1 = y + (ust - y) / 2;
     const [m, n] = [ara(a, yukselt(d, y), 0.5), ara(b, yukselt(e, y), 0.5)];
-    c.dortgen(a, b, n, m, R.basamak, [1.05, 1.05, 0.72, 0.72]);
-    c.dortgen(m, n, yukselt(n, ara1), yukselt(m, ara1), R.basamakRiht, [0.68, 0.68, 1, 1]);
-    c.dortgen(yukselt(m, ara1), yukselt(n, ara1), yukselt(e, ara1), yukselt(d, ara1), R.basamak, [1.05, 1.05, 0.72, 0.72]);
-    c.dortgen(yukselt(d, ara1), yukselt(e, ara1), yukselt(e, ust), yukselt(d, ust), R.basamakRiht, [0.68, 0.68, 1, 1]);
+    const [ustu, alni] = blok.tribun === "kuzey" || blok.tribun === "guney" ? [R.basamakSari, R.basamakSariRiht]
+      : blok.kat === "alt" ? [R.basamakTuruncu, R.basamakTuruncuRiht] : [R.basamakAltin, R.basamakAltinRiht];
+    c.dortgen(a, b, n, m, ustu, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(m, n, yukselt(n, ara1), yukselt(m, ara1), alni, [0.68, 0.68, 1, 1]);
+    c.dortgen(yukselt(m, ara1), yukselt(n, ara1), yukselt(e, ara1), yukselt(d, ara1), ustu, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(yukselt(d, ara1), yukselt(e, ara1), yukselt(e, ust), yukselt(d, ust), alni, [0.68, 0.68, 1, 1]);
   };
   for (const kat of ["alt", "ust"] as const) {
     const sirali = bloklar.filter((b) => b.kat === kat);
-    const taban = kat === "alt" ? 0 : KESIT.loca.tavan;
+    const taban = (b: Blok) => (kat === "alt" ? 0 : b.tribun === "kuzey" || b.tribun === "guney" ? KESIT.loca.led + 0.8 : KESIT.loca.tavan);
     sirali.forEach((blok, bi) => {
       const komsu = sirali[(bi + 1) % sirali.length];
       const bitisik = (no: number) => bitisikSiralar(blok, komsu, no) !== null;
-      for (const s of blok.siralar) {
+            for (const s of blok.siralar) {
         if (!bitisik(s.no)) continue;
         const [a, b, d, e] = [uc(blok, s.no, 1, false), uc(komsu, s.no, 0, false), uc(blok, s.no, 1, true), uc(komsu, s.no, 0, true)];
         if (uzaklik(a, b) < 3 || s.no === GIRIS.son) {
@@ -156,12 +168,12 @@ export function tribunAgi(bloklar: Blok[]): Ag {
         c.dortgen(yukselt(a1, y0), yukselt(b1, y0), yukselt(e1, y0), yukselt(d1, y0), R.zemin);
         const ust = siraBul(blok, s.no + 1)!.bas[1];
         for (const [p, q] of [[a1, d1], [b1, e1]]) {
-          c.dortgen(yukselt(p, y0), yukselt(q, y0), yukselt(q, ust + 0.8), yukselt(p, s.bas[1] + 0.8), R.krem);
+          c.dortgen(yukselt(p, y0), yukselt(q, y0), yukselt(q, ust + 0.8), yukselt(p, s.bas[1] + 0.8), R.girisSari);
           c.cubuk(yukselt(p, s.bas[1] + 0.8), yukselt(q, ust + 0.8), 0.12, R.kremAcik);
         }
         if (s.no === GIRIS.son - 1) {
           c.dortgen(yukselt(d1, y0), yukselt(e1, y0), yukselt(e1, ust - 0.05), yukselt(d1, ust - 0.05), R.karanlik);
-          c.dortgen(yukselt(d1, ust - 0.05), yukselt(e1, ust - 0.05), yukselt(e1, ust + 0.8), yukselt(d1, ust + 0.8), R.krem);
+          c.dortgen(yukselt(d1, ust - 0.05), yukselt(e1, ust - 0.05), yukselt(e1, ust + 0.8), yukselt(d1, ust + 0.8), R.girisSari);
           c.cubuk(yukselt(d1, ust + 0.8), yukselt(e1, ust + 0.8), 0.12, R.kremAcik);
         }
       }
@@ -173,7 +185,7 @@ export function tribunAgi(bloklar: Blok[]): Ag {
           if (yan) basamak(b, s, ic, p, icArka, q);
           else basamak(b, s, p, ic, q, icArka);
           const [y0, y1] = [s.bas[1] + 0.9, (siraBul(b, s.no + 1)?.bas[1] ?? s.bas[1]) + 0.9];
-          c.dortgen(yukselt(p, taban), yukselt(q, taban), yukselt(q, y1), yukselt(p, y0), R.duvar);
+          c.dortgen(yukselt(p, taban(b)), yukselt(q, taban(b)), yukselt(q, y1), yukselt(p, y0), R.duvar);
           c.cubuk(yukselt(p, y0), yukselt(q, y1), 0.22, R.kolon);
         }
       }
@@ -183,8 +195,9 @@ export function tribunAgi(bloklar: Blok[]): Ag {
   koseAcikliklari(c, bloklar.filter((b) => b.kat === "alt"));
 
   const { alt } = KESIT;
-  for (const [p, q] of onHatlar(alt.d - 0.4)) c.dortgen(p, q, yukselt(q, alt.y), yukselt(p, alt.y), R.lacivert);
-  const [dis, ic] = [onHatlar(alt.d - 0.75), onHatlar(alt.d - 0.4)];
+  const kapi = kapiAraligi(bloklar);
+  for (const [p, q] of onHatlar(alt.d - 0.4, kapi)) c.dortgen(p, q, yukselt(q, alt.y), yukselt(p, alt.y), R.lacivert);
+  const [dis, ic] = [onHatlar(alt.d - 0.75, kapi), onHatlar(alt.d - 0.4, kapi)];
   dis.forEach(([p, q], i) => {
     c.dortgen(p, q, yukselt(q, alt.y), yukselt(p, alt.y), R.duvar);
     c.dortgen(yukselt(p, alt.y), yukselt(q, alt.y), yukselt(ic[i][1], alt.y), yukselt(ic[i][0], alt.y), R.riht);
@@ -204,13 +217,87 @@ export function bitisikSiralar(blok: Blok, komsu: Blok, no: number): [Sira, Sira
   return s && k && uzaklik(s.son, k.bas) < 6.5 ? [s, k] : null;
 }
 
-/** Dört tribünün ön hattı; kale arkaları köşe açıklığında biter. */
-export function onHatlar(d: number): [Nokta, Nokta][] {
-  return [0, 3, 6, 9].map((k) => {
+/**
+ * Blokların içinden geçen girişler: Maraton Alt E'de zemin kotundan sahaya açılan kapı, kale arkası üst katında
+ * bloğun ortasındaki tribün girişi. Koltuklar oyuğun iki yanında ve üstünde sürer.
+ */
+function oyukGiris(c: Cizici, blok: Blok) {
+  const oyuk = blok.siralar.filter((s) => girisOrani(s));
+  if (!oyuk.length) return;
+  const sahaya = blok.id === KAPI.blok;
+  const taban = sahaya ? 0.03 : oyuk[0].bas[1] + 0.01;
+  const [yan, kupeste] = sahaya ? [R.duvar, R.kolon] : [R.girisSari, R.kremAcik];
+  // Sıralar düz bir eğimle yükselir: iki yan duvar baştan sona tek parçadır.
+  const [ilk, s] = [oyuk[0], oyuk[oyuk.length - 1]];
+  const [t0, t1] = girisOrani(ilk)!;
+  const sonraki = siraBul(blok, s.no + 1)!;
+  const ust = sonraki.bas[1];
+  // Kapıda oyuk ön duvarı da keser ve saha kenarına kadar iner.
+  const [on, arka] = [onKenar(ilk, sahaya ? 0.75 : 0.4), arkaKenar(s, sonraki)];
+  const [a, b, d, e] = [ara(...on, t0), ara(...on, t1), ara(...arka, t0), ara(...arka, t1)];
+  c.dortgen(yukselt(a, taban), yukselt(b, taban), yukselt(e, taban), yukselt(d, taban), sahaya ? R.duvar : R.zemin);
+  for (const [p, q] of [[a, d], [b, e]]) {
+    const [y0, y1] = sahaya ? [ilk.bas[1] + 0.2, ust + 0.3] : [ilk.bas[1] + 0.65, ust + 0.75];
+    c.dortgen(yukselt(p, taban), yukselt(q, taban), yukselt(q, y1), yukselt(p, y0), yan);
+    if (!sahaya) { c.cubuk(yukselt(p, y0), yukselt(q, y1), 0.12, kupeste); continue; }
+    // Kapının içinden çekilen fotoğraftan: duvarın üstünde dikmeli, iki sıra çelik boru korkuluk.
+    for (const h of [0.33, 0.65]) c.cubuk(yukselt(p, y0 + h), yukselt(q, y1 + h), 0.06, R.celikKoyu);
+    for (let i = 0; i <= 5; i++) {
+      const o = ara(yukselt(p, y0), yukselt(q, y1), i / 5);
+      c.cubuk(o, yukselt(o, o[1] + 0.65), 0.06, R.celikKoyu);
+    }
+  }
+  if (sahaya) kapiAgzi(c, a, b, d, e, taban);
+  // Dipteki duvar ve kapı. Yüzeyler duvardan sırayla öne çıkar.
+  const boy = uzaklik(d, e);
+  const [nx, nz] = sahaYonu(s);
+  const yuz = (x0: number, x1: number, y0: number, y1: number, o: number, r: Renk) => {
+    const n = (x: number, y: number): Nokta => { const k = ara(d, e, x / boy); return [k[0] + nx * o, y, k[2] + nz * o]; };
+    c.dortgen(n(x0, y0), n(x1, y0), n(x1, y1), n(x0, y1), r);
+  };
+  yuz(0, boy, taban, ust + 0.75, 0, yan);
+  c.cubuk(yukselt(d, ust + 0.75), yukselt(e, ust + 0.75), 0.12, kupeste);
+  if (!sahaya) return yuz(0.3, boy - 0.3, taban, taban + 2.15, 0.03, R.karanlik);
+  yuz(0.12, boy - 0.12, taban, 4, 0.04, R.celikKoyu);
+  yuz(0.3, boy - 0.3, taban, 3.8, 0.07, R.karanlik);
+  for (const x of [0.3, boy / 2, boy - 0.3]) yuz(x - 0.03, x + 0.03, taban, 3.8, 0.1, R.celik);
+  // Üstündeki kulüp arması cephe.ts'te, diğer armalarla aynı görseldendir.
+}
+
+/** Kapının saha ağzı: iki yanda alçak pano, ortada içeri açılmış çelik kapı kanatları, zemin kenarında turuncu şerit. */
+function kapiAgzi(c: Cizici, a: Nokta, b: Nokta, d: Nokta, e: Nokta, taban: number) {
+  for (const [p, r, q, s] of [[a, b, d, e], [b, a, e, d]]) {
+    const boy = uzaklik(p, r);
+    // x: duvardan ortaya doğru, m: ağızdan içeri doğru metre.
+    const n = (x: number, m: number, y: number): Nokta => {
+      const t = m / uzaklik(p, q);
+      return yukselt(ara(ara(p, q, t), ara(r, s, t), x / boy), y);
+    };
+    c.dortgen(n(0.12, 0, taban + 0.01), n(0.26, 0, taban + 0.01), n(0.26, 7.5, taban + 0.01), n(0.12, 7.5, taban + 0.01), R.basamakTuruncu);
+    // Panoda sponsor ve ilk yardım yazısı var; izin sorulmadığı için yazısız.
+    c.dortgen(n(0, 0.1, 0.3), n(0.62, 0.1, 0.3), n(0.62, 0.1, 1.12), n(0, 0.1, 1.12), R.celik);
+    for (const m of [0.08, 0.12]) c.dortgen(n(0.05, m, 0.38), n(0.57, m, 0.38), n(0.57, m, 0.92), n(0.05, m, 0.92), R.lacivert);
+    for (const m of [0.1, 0.8]) c.cubuk(n(0.68, m, taban), n(0.68, m, 1.3), 0.06, R.celikKoyu);
+    for (const y of [0.25, 1.28]) c.cubuk(n(0.68, 0.1, y), n(0.68, 0.8, y), 0.05, R.celikKoyu);
+    for (const m of [0.33, 0.57]) c.cubuk(n(0.68, m, 0.25), n(0.68, m, 1.28), 0.035, R.celikKoyu);
+  }
+}
+
+/** Maraton kapısının ön hat boyunca başı ve sonu (x). */
+export function kapiAraligi(bloklar: Blok[]): [number, number] {
+  const s = bloklar.find((b) => b.id === KAPI.blok)!.siralar[0];
+  const [t0, t1] = girisOrani(s)!;
+  return [ara(s.bas, s.son, t0)[0], ara(s.bas, s.son, t1)[0]];
+}
+
+/** Dört tribünün ön hattı; kale arkaları köşe açıklığında biter, Maraton'da `kapi` kadar ara verilir. */
+export function onHatlar(d: number, kapi: [number, number]): [Nokta, Nokta][] {
+  return [0, 3, 6, 9].flatMap((k): [Nokta, Nokta][] => {
     const [p, q] = tribunHatti(k, d);
-    if (k % 6 === 0) return [p, q];
+    if (k === 0) return [[p, [kapi[0], p[1], p[2]]], [[kapi[1], p[1], p[2]], q]];
+    if (k === 6) return [[p, q]];
     const t = (TRIBUN.kisa - aciklikKenari()) / uzaklik(p, q);
-    return [ara(p, q, t), ara(p, q, 1 - t)];
+    return [[ara(p, q, t), ara(p, q, 1 - t)]];
   });
 }
 
@@ -264,9 +351,9 @@ function koseAcikliklari(c: Cizici, alt: Blok[]) {
       const [d0, d1] = [on + ((arka - on) * i) / n, on + ((arka - on) * (i + 1)) / n];
       const [h0, h1] = [y0 + (y * i) / n, y0 + (y * (i + 1)) / n];
       const nokta = (u: number, dd: number, h: number): Nokta => { const p = kenar(ilk, u); return [p[0] - nx * dd, h, p[2] - nz * dd]; };
-      c.dortgen(nokta(0, d0, h0), nokta(G, d0, h0), nokta(G, d0, h1), nokta(0, d0, h1), R.basamakRiht);
-      c.dortgen(nokta(0, d0, h1), nokta(G, d0, h1), nokta(G, d1, h1), nokta(0, d1, h1), R.krem);
-      c.dortgen(nokta(G, d0, 0), nokta(G, d1, 0), nokta(G, d1, h1), nokta(G, d0, h1), R.krem);
+      c.dortgen(nokta(0, d0, h0), nokta(G, d0, h0), nokta(G, d0, h1), nokta(0, d0, h1), R.basamakSariRiht);
+      c.dortgen(nokta(0, d0, h1), nokta(G, d0, h1), nokta(G, d1, h1), nokta(0, d1, h1), R.basamakSari);
+      c.dortgen(nokta(G, d0, 0), nokta(G, d1, 0), nokta(G, d1, h1), nokta(G, d0, h1), R.girisSari);
       if (i % 4 === 0) for (const u of [0.15, G - 0.1]) c.cubuk(nokta(u, d0, h1), nokta(u, d0, h1 + 0.95), 0.05, R.sari);
       if (i === 0) for (const u of [0.15, G - 0.1]) c.cubuk(nokta(u, on, h1 + 0.95), nokta(u, arka, y + 0.95), 0.05, R.sari);
     }
@@ -288,30 +375,27 @@ const KULE_D = 27.5;
 /** Loca katı, üst tribün alnı ve arka duvar. */
 export function ustYapiAgi(): Ag {
   const c = new Cizici();
-  const { loca, ust, cephe } = KESIT;
+  const { loca, ust, kaleUst, cephe } = KESIT;
   const d = loca.d;
-  const ustVar = (kenar: number) => !kuleKenari(kenar);
+  /** Maraton ve Fenerium; kale arkasının alnı ve boşluğu aşağıda ayrı kurulur. */
+  const ustVar = (kenar: number) => kenar % 6 === 0;
 
   // Loca döşemesinin alnı: LED buraya takılır. Teraslar ve kale arkası duvarı loca.ts'te.
-  c.kusak(halka(d, loca.y - 0.6), halka(d, KESIT.loca2.y), R.kolon);
+  c.kusak(halka(d, loca.y - 0.6), halka(d, KESIT.loca2.y), R.sacak);
   c.kusak(halka(d + 0.3, loca.y - 0.6), halka(d + 0.3, loca.led), R.duvar, kuleKenari);
-  c.kusak(halka(d, loca.led), halka(d, loca.led + 0.8), R.karanlik);
-  c.kusak(halka(ust.d - 0.5, loca.tavan), halka(d + 0.4, loca.tavan), R.kolon, ustVar);
-  c.kusak(halka(ust.d - 0.5, loca.tavan), halka(ust.d - 0.5, ust.y + 0.65), R.lacivert, ustVar);
+  const ledAlni = (y: number) => ledHatti(0, y);
+  c.kusak(ledAlni(loca.led), ledAlni(loca.led + 0.8), R.karanlik);
+  c.kusak(ledAlni(loca.led), halka(d + 0.3, loca.led), R.duvar, kuleKenari);
+  kaleBoslugu(c);
+  c.kusak(halka(ust.d - 0.5, loca.tavan), halka(d + 0.4, loca.tavan), R.locaKoyu, ustVar);
+  // Maraton'un alnı boydan boya parlak mavi örtüyle kaplıdır.
+  for (const [kenar, r] of [[0, R.ortuMavi], [6, R.lacivert]] as const) c.kusak(halka(ust.d - 0.5, loca.tavan), halka(ust.d - 0.5, ust.y + 0.65), r, (k) => k === kenar);
   c.kusak(halka(ust.d - 0.5, ust.y + 0.65), halka(ust.d - 0.4, ust.y + 0.65), R.kolon, ustVar);
-  // Alnın üstünde ısıtıcılar ve sarı kutular.
-  const alin = halka(ust.d - 0.66, ust.y + 0.48);
-  alin.forEach((p, i) => {
-    if (kuleKenari(i)) return;
-    const q = alin[(i + 1) % 12];
-    const adet = Math.round(uzaklik(p, q) / 3);
-    for (let k = 0; k < adet; k++) c.cubuk(ara(p, q, (k + 0.35) / adet), ara(p, q, (k + 0.65) / adet), 0.2, k % 2 ? R.sari : R.isitici);
-  });
   // Maraton ve Fenerium'un uçlarıyla kale arkası arasında alçak teras, arkasında dar kule.
   const arkaKot = ust.y + ust.sira * ust.basamak;
   const arkaHat = ust.d + ust.sira * ust.derinlik - 0.05;
   const [k0, k1] = [loca.led + 0.8, 38];
-  c.kusak(halka(d, k0), halka(arkaHat, k0), R.beton, kuleKenari);
+  c.kusak(ledAlni(k0), halka(arkaHat, k0), R.beton, kuleKenari);
   for (let i = 0; i < 4; i++) {
     const [p, q] = kuleYuzu(i);
     const boy = uzaklik(p, q);
@@ -326,8 +410,9 @@ export function ustYapiAgi(): Ag {
   }
   for (const v of [0, 1, 2, 5, 6, 7, 8, 11]) {
     const [p, r] = [halka(d)[v], halka(arkaHat)[v]];
-    // Loca katının yan duvarı.
-    c.dortgen(yukselt(p, loca.y - 0.6), yukselt(r, loca.y - 0.6), yukselt(r, loca.tavan), yukselt(p, loca.tavan), R.duvar);
+    // Loca katının yan duvarı; kale arkasında terasın altında kalır.
+    const tavan = [0, 1, 6, 7].includes(v) ? loca.tavan : loca.led;
+    c.dortgen(yukselt(p, loca.y - 0.6), yukselt(r, loca.y - 0.6), yukselt(r, tavan), yukselt(p, tavan), R.duvar);
   }
   c.kusak(halka(arkaHat, k0), halka(arkaHat, arkaKot + 1.2), R.duvar, kuleKenari);
 
@@ -335,12 +420,56 @@ export function ustYapiAgi(): Ag {
   const arkaD = ust.d + ust.sira * ust.derinlik - 0.05;
   const arkaY = ust.y + ust.sira * ust.basamak;
   c.kusak(halka(arkaD, arkaY - 3), halka(arkaD, arkaY + 1.2), R.duvar);
-  // Kale arkasında son sıranın gerisinde geniş sahanlık kalır.
-  const kaleY = ust.y + KALE_UST_SIRA * ust.basamak;
-  c.kusak(halka(ust.d + KALE_UST_SIRA * ust.derinlik - 0.05, kaleY), halka(arkaD, kaleY), R.betonUst, (k) => ustVar(k) && k % 6 !== 0);
+  // Kale arkasında son sıranın gerisinde sahanlık kalır.
+  const kaleY = kaleUst.y + kaleUst.sira * kaleUst.basamak;
+  c.kusak(halka(kaleUst.d + kaleUst.sira * kaleUst.derinlik - 0.05, kaleY), halka(arkaD, kaleY), R.betonUst, kaleKenari);
+  c.kusak(halka(arkaD, kaleY), halka(arkaD, arkaY - 3), R.duvar, kaleKenari);
   c.kusak(halka(arkaD, arkaY + 1.2), halka(cephe.d, arkaY + 1.2), R.riht);
 
   return c.bitir();
+}
+
+/**
+ * Kuzey ve Güney'de iki kat arasındaki boşluk: üst katın öne uzanan alnı LED'i taşır, altında kolonlu ve karanlık
+ * bir koridor içeri girer. Ortanın solundaki camlı kabin fotoğraftan.
+ */
+function kaleBoslugu(c: Cizici) {
+  const { loca, loca2, kaleUst: { d, y, alinAlt, boslukD } } = KESIT;
+  const alin = d - 0.5;
+  const [zemin, ustu] = [loca2.y, y + 0.45];
+  c.kusak(halka(alin, alinAlt), halka(alin, loca.led), R.alin, kaleKenari);
+  c.kusak(halka(alin, loca.led + 0.8), halka(alin, ustu), R.alin, kaleKenari);
+  c.kusak(halka(alin, ustu), halka(alin + 0.12, ustu), R.kolon, kaleKenari);
+  c.kusak(halka(alin, alinAlt), halka(boslukD, alinAlt), R.boslukTavan, kaleKenari);
+  c.kusak(halka(loca.d - 0.1, zemin), halka(boslukD, zemin), R.riht, kaleKenari);
+  c.kusak(halka(boslukD, zemin), halka(boslukD, alinAlt), R.boslukDuvar, kaleKenari);
+  for (let kenar = 0; kenar < 12; kenar++) {
+    if (!kaleKenari(kenar)) continue;
+    const hat = (m: number, h: number) => { const l = halka(m, h); return [l[kenar], l[(kenar + 1) % 12]] as const; };
+    const boy = uzaklik(...hat(loca.d, 0));
+    const n = Math.max(1, Math.round(boy / 7.5));
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const [on, arka] = [ara(...hat(alin + 0.1, alinAlt - 0.18), t), ara(...hat(boslukD, alinAlt - 0.18), t)];
+      c.cubuk(on, arka, 0.36, R.sacak);
+      const k = ara(...hat(17.6, zemin), t);
+      c.cubuk(k, yukselt(k, alinAlt), 0.5, R.kule);
+      // Koridora açılan, içi aydınlık kapı.
+      const [p, q] = hat(boslukD - 0.05, 0);
+      const x = (u: number, h: number) => yukselt(ara(p, q, t + (3.75 + u) / boy), h);
+      if (i < n - 1) c.dortgen(x(-0.7, zemin), x(0.7, zemin), x(0.7, zemin + 2), x(-0.7, zemin + 2), i % 2 ? R.camKoyu : R.sacak);
+    }
+  }
+  for (const s of [-1, 1]) {
+    const [x0, x1] = [s * (TRIBUN.onX + 16.9), s * (TRIBUN.onX + 18.6)];
+    const [z0, z1, y1] = [-11.2, -3.6, alinAlt - 0.3];
+    const yuz = (za: number, zb: number, a: number, b: number, o: number, r: Renk) => c.dortgen([x0 - s * o, a, za], [x0 - s * o, a, zb], [x0 - s * o, b, zb], [x0 - s * o, b, za], r);
+    yuz(z0, z1, zemin, y1, 0, R.kolon);
+    for (const z of [z0, z1]) c.dortgen([x0, zemin, z], [x1, zemin, z], [x1, y1, z], [x0, y1, z], R.kolon);
+    c.dortgen([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], R.kolon);
+    for (let i = 0; i < 4; i++) yuz(z0 + 0.15 + i * 1.85, z0 + 1.85 + i * 1.85, zemin + 0.75, y1 - 0.2, 0.04, R.cam);
+    yuz(-7.8, -7, zemin + 1.15, zemin + 1.6, 0.07, R.sari);
+  }
 }
 
 /** Çatı yüzeyinin `d` uzaklığındaki kotu. */
@@ -371,7 +500,7 @@ export function catiKirisAgi(): Ag {
   c.kusak(catiHalka(sacakD, sacakY - 1), catiHalka(sacakD, sacakY + 0.1), R.celik);
 
   // Radyal makas: üst başlık örtünün altında, alt başlık ortada derinleşen bir yay.
-  const BOLME = 8;
+  const BOLME = 6;
   for (const { kenar, t0 } of dilimler) {
     const ust: Nokta[] = [], alt: Nokta[] = [];
     for (let i = 0; i <= BOLME; i++) {
@@ -381,24 +510,37 @@ export function catiKirisAgi(): Ag {
       alt.push(halkada(d, catiKotu(d) - 1 - 6 * s * (1 - s), kenar, t0));
     }
     for (let i = 0; i < BOLME; i++) {
-      c.cubuk(ust[i], ust[i + 1], 0.24, R.celik);
-      c.cubuk(alt[i], alt[i + 1], 0.24, R.celik);
-      c.cubuk(i % 2 ? alt[i] : ust[i], i % 2 ? ust[i + 1] : alt[i + 1], 0.14, R.celik);
+      c.cubuk(ust[i], ust[i + 1], 0.24, R.catiCelik);
+      c.cubuk(alt[i], alt[i + 1], 0.24, R.catiCelik);
+      c.cubuk(i % 2 ? alt[i] : ust[i], i % 2 ? ust[i + 1] : alt[i + 1], 0.14, R.catiCelik);
     }
     const taban = KESIT.ust.y + KESIT.ust.sira * KESIT.ust.basamak + 1.2;
-    c.cubuk(halkada(KESIT.cephe.d - 1, taban, kenar, t0), halkada(KESIT.cephe.d - 1, catiKotu(KESIT.cephe.d - 1) - 0.5, kenar, t0), 0.5, R.celik);
+    c.cubuk(halkada(KESIT.cephe.d - 1, taban, kenar, t0), halkada(KESIT.cephe.d - 1, catiKotu(KESIT.cephe.d - 1) - 0.5, kenar, t0), 0.5, R.catiCelik);
   }
 
   // Projektör hattı: iç kenarın hemen gerisinde, sahaya dönük.
   const hatD = onD + 2.5;
   const hatY = catiKotu(hatD) - 2.6;
   const hat = catiHalka(hatD, hatY);
-  hat.forEach((p, i) => c.cubuk(p, hat[(i + 1) % 12], 0.3, R.celikKoyu));
+  hat.forEach((p, i) => c.cubuk(p, hat[(i + 1) % 12], 0.3, R.catiCelik));
   for (const { kenar, t0, t1 } of dilimler) {
-    c.cubuk(halkada(hatD, hatY, kenar, t0), halkada(hatD, catiKotu(hatD) - 0.2, kenar, t0), 0.14, R.celik);
+    c.cubuk(halkada(hatD, hatY, kenar, t0), halkada(hatD, catiKotu(hatD) - 0.2, kenar, t0), 0.14, R.catiCelik);
     for (const o of [0.3, 0.7]) {
       const [a, b] = [o - 0.09, o + 0.09].map((x) => halkada(hatD - 0.35, hatY - 0.1, kenar, t0 + (t1 - t0) * x));
       c.cubuk(a, b, 0.55, R.isik);
+    }
+  }
+
+  // Dört tribünün üstünden geçen derin ana makas: alt başlığı son sıraların üstünde kalın bir borudur.
+  for (const kenar of [0, 3, 6, 9]) {
+    const n = kenar % 6 ? 10 : 15;
+    const [ustD, ustY] = [16.5, catiKotu(16.5) - 0.6];
+    const nokta = (t: number, alt: boolean) => halkada(ustD, alt ? ustY - 6.3 : ustY, kenar, t);
+    c.cubuk(nokta(0, false), nokta(1, false), 0.4, R.catiCelik);
+    c.cubuk(nokta(-0.06, true), nokta(1.06, true), 0.9, R.catiCelik);
+    for (let i = 0; i < n; i++) {
+      c.cubuk(nokta(i / n, true), nokta((i + 0.5) / n, false), 0.32, R.catiCelik);
+      c.cubuk(nokta((i + 0.5) / n, false), nokta((i + 1) / n, true), 0.32, R.catiCelik);
     }
   }
 

@@ -16,6 +16,11 @@ export const KESIT = {
   loca1: { sira: 2, d: 17.2, y: 13.82, derinlik: 1.5, basamak: 0.45 },
   k1907: { sira: 4, d: 16.95, y: 13.82, derinlik: 0.85, basamak: 0.35 },
   ust: { sira: 28, d: 12.5, y: 17.3, derinlik: 0.7, basamak: 0.5 },
+  /**
+   * Kuzey ve Güney üst katı, fotoğraflardan: Maraton'dakinden bir kat alçakta başlar. LED'i taşıyan alnı alt katın
+   * son sıralarının üstüne uzanır; `alinAlt` ile alt kat arasında `boslukD`ye kadar giren karanlık boşluk kalır.
+   */
+  kaleUst: { sira: 24, d: 14, y: 14.35, derinlik: 0.7, basamak: 0.55, alinAlt: 12.75, boslukD: 21 },
   cephe: { d: 33.4 },
   /**
    * Hava fotoğrafından: açıklık tüm koltukları örter, ana kiriş çatı derinliğinin %58'inde.
@@ -70,15 +75,36 @@ export function catiHalka(d: number, y = 0): Nokta[] {
 export const KOSE_ACIKLIGI = { sira: 10, koltuk: 17 };
 export const aciklikKenari = () => TRIBUN.kisa - KOSE_ACIKLIGI.koltuk * KOLTUK_ARALIGI;
 
-/** Üst katta kale arkası, uzun tribünlerden daha az sıralıdır. */
-export const KALE_UST_SIRA = 24;
-
-/** Üst katta tribün girişi merdivenin üstündedir: bu sıralarda her blok iki yandan `koltuk` kadar kısalır. */
+/** Maraton ve Fenerium üst katında tribün girişi merdivenin üstündedir: bu sıralarda her blok iki yandan `koltuk` kadar kısalır. */
 export const GIRIS = { ilk: 4, son: 8, koltuk: 3 };
+/** Kuzey ve Güney üst katında giriş bloğun ortasındadır: ilk `son` sırada `koltuk` kadar yer açılır. */
+export const KALE_GIRIS = { son: 5, koltuk: 6 };
+/**
+ * Maraton Alt E'de, iki adidas logosunun arasında sahaya açılan kapı. Fotoğrafta tribünün yarı boyuna çıkar ve
+ * ortanın biraz sağındadır. Blok komşularından geniştir; 35 × 22 - 6 × 11 = 704 koltuk, bilinen toplamı verir.
+ */
+export const KAPI = { blok: "maraton-alt-e", son: 11, koltuk: 6, solda: 16, sutun: 35 };
+/** Kapının üstündeki kulüp armasının merkezi: oyuğun dibindeki duvarın 8 cm önünde. */
+export const kapiArmasi = (): Nokta => [
+  (KAPI.sutun / 2 - KAPI.solda - KAPI.koltuk / 2) * KOLTUK_ARALIGI, 5.12, TRIBUN.onZ + KAPI.son * KESIT.alt.derinlik - 0.48,
+];
 
 export const duzKenar = (kenar: number) => kenar % 3 === 0;
 /** Üst katta kulenin durduğu köşe parçası: Maraton ve Fenerium'un uçlarına bitişik. */
 export const kuleKenari = (kenar: number) => [1, 5, 7, 11].includes(kenar);
+
+/** Kale arkası ve köşeleri: 2-4 güney, 8-10 kuzey. */
+export const kaleKenari = (kenar: number) => [2, 3, 4, 8, 9, 10].includes(kenar);
+
+/** Üst katın ölçüleri tribüne göre değişir. */
+export const katKesiti = (b: { kat: "alt" | "loca2" | "loca1" | "k1907" | "ust"; tribun: string }) =>
+  b.kat === "ust" && (b.tribun === "kuzey" || b.tribun === "guney") ? KESIT.kaleUst : KESIT[b.kat];
+
+/** LED'in dolaştığı hat: Maraton ve Fenerium'da loca döşemesinin, kale arkasında öne çıkan üst katın alnı. */
+export function ledHatti(ileri: number, y: number): Nokta[] {
+  const [uzun, kale] = [halka(KESIT.loca.d - ileri, y), halka(KESIT.kaleUst.d - 0.5 - ileri, y)];
+  return uzun.map((p, i) => ([0, 1, 6, 7].includes(i) ? p : kale[i]));
+}
 
 /** Düz tribünün `d` uzaklığındaki sırasının iki ucu, sahadan bakınca sol ve sağ. */
 export function tribunHatti(kenar: number, d: number, y = 0): [Nokta, Nokta] {

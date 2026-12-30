@@ -1,4 +1,4 @@
-import { halka, KESIT } from "./halka.ts";
+import { halka, kapiArmasi, KESIT } from "./halka.ts";
 import { ATATURK, HEYKEL, heykelYerleri } from "./peyzaj.ts";
 import type { Nokta } from "./tipler.ts";
 import { type Ag, Cizici, onalti, R } from "./yapi.ts";
@@ -103,15 +103,18 @@ export class Yuz {
   }
 }
 
-/** Üst tribünün altı: basamaklı beton tavan, payandalar ve en üstteki kiriş. */
-function payandalar(f: Yuz, x0: number, x1: number) {
-  const [taban, dip] = [17.3, -6.2];
-  f.levha(x0, x1, taban, 26.2, dip, R.betonUst, [0.55, 0.55, 0.8, 0.8]);
+/**
+ * Üst tribünün altı: basamaklı beton tavan, payandalar ve en üstteki kiriş. Girinti `dip` kadar içeri girer ve
+ * orada `tepe` kotundadır; ikisi de koltukların altında kalmalıdır.
+ */
+function payandalar(f: Yuz, x0: number, x1: number, dip = -6.2, tepe = 26.2) {
+  const taban = 17.3;
+  f.levha(x0, x1, taban, tepe, dip, R.betonUst, [0.55, 0.55, 0.8, 0.8]);
   f.yatay(x0, x1, taban, dip, 0, R.beton);
   const N = 7;
   for (let i = 0; i < N; i++) {
     const [o0, o1] = [dip + ((0 - dip) * i) / N, dip + ((0 - dip) * (i + 1)) / N];
-    const [y0, y1] = [26.2 + (3.4 * i) / N, 26.2 + (3.4 * (i + 1)) / N];
+    const [y0, y1] = [tepe + ((29.6 - tepe) * i) / N, tepe + ((29.6 - tepe) * (i + 1)) / N];
     f.yatay(x0, x1, y0, o0, o1, R.beton);
     f.levha(x0, x1, y0, y1, o1, R.betonUst);
   }
@@ -122,7 +125,7 @@ function payandalar(f: Yuz, x0: number, x1: number) {
   const n = Math.max(1, Math.round((x1 - x0) / 8.8));
   for (let i = 0; i <= n; i++) {
     const x = Math.min(x1 - 0.4, Math.max(x0 + 0.4, x0 + ((x1 - x0) * i) / n));
-    f.kama(x, 0.35, [[dip, taban], [-2.4, taban], [-0.1, 29.4], [dip, 26.2]]);
+    f.kama(x, 0.35, [[dip, taban], [Math.max(-2.4, dip * 0.4), taban], [-0.1, 29.4], [dip, tepe]]);
   }
   f.cubuk(x0, 33.6, 0, x1, 33.6, 0, 0.09, C.koyuPanel);
   for (let x = x0; x <= x1; x += 2.2) f.cubuk(x, 32.6, 0, x, 33.6, 0, 0.06, C.koyuPanel);
@@ -300,7 +303,8 @@ function kaleCephesi(f: Yuz) {
 /** Köşe: tribün uçlarına bitişik koyu karolu kule, öteki parçada kaplama. */
 function koseCephesi(f: Yuz, kule: boolean) {
   if (!kule) {
-    payandalar(f, 0, f.boy);
+    // Kale arkasının üst katı alçaktır: girinti son sıranın gerisinde biter.
+    payandalar(f, 0, f.boy, -1.25, 28.8);
     f.kutu(0, f.boy, 15, 17.3, 0, 1.1, C.koyuPanel);
     f.kaplama(0, f.boy, 5, 15, 0);
     f.camSeridi(1.5, f.boy - 1.5, 8.6, 10.2, 0.06, 1.35);
@@ -482,6 +486,9 @@ export function cepheYazilari() {
     // Küçüğü tabelanın tepesinde, üst kenarı aşarak durur.
     as(f, "amblem", o - 1.9, o + 1.9, 30.3, 34.1, 1.8);
   }
+  // İçeride, Maraton Alt E'deki kapının üstünde; cephe her zaman çizildiği için ayrı görsel gerekmez.
+  const [ax, ay, az] = kapiArmasi();
+  as(new Yuz(bos, [ax + 0.8, 0, az], [ax - 0.8, 0, az]), "amblem", 0, 1.6, ay - 0.8, ay + 0.8, 0);
   // Heykel kaidelerindeki adlar.
   const ad = ([x, z]: readonly number[], [fx, fz]: readonly number[], o: number, parca: Parca, en: number, y: number) =>
     as(new Yuz(bos, [x + fx * o - fz, 0, z + fz * o + fx], [x + fx * o + fz, 0, z + fz * o - fx]), parca, 1 - en / 2, 1 + en / 2, y, y + (en * CEPHE_ATLAS[parca][3]) / CEPHE_ATLAS[parca][2], 0);

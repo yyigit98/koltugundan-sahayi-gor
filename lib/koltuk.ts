@@ -20,6 +20,15 @@ export function koltukOrani(sira: Sira, koltuk: number): number {
   return ((i + 0.5) * adim + onceki) / boy;
 }
 
+/** Sıradaki giriş oyuğunun başı ve sonu, sıra boyunun oranı olarak. Girişi olmayan sırada null. */
+export function girisOrani(sira: Sira): [number, number] | null {
+  const b = sira.bosluklar.find((x) => x.giris);
+  if (!b) return null;
+  const boy = uzaklik(sira.bas, sira.son);
+  const t = (b.sonra * (boy - sira.bosluklar.reduce((n, x) => n + x.genislik, 0))) / sira.adet / boy;
+  return [t, t + b.genislik / boy];
+}
+
 export function koltukKonumu(sira: Sira, koltuk: number): Nokta {
   return ara(sira.bas, sira.son, koltukOrani(sira, koltuk));
 }

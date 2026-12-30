@@ -12,16 +12,16 @@ export function feneriumAgi(bloklar: Blok[]): Ag {
   orta.siralar.forEach((s, i) => {
     const b = s.bosluklar[0];
     if (!b) return;
-    // Koltuklu iki yarının arasındaki krem basamaklar; beton zeminin 1 cm üstünde.
+    // Koltuklu iki yarının arasındaki turuncu basamaklar; beton zeminin 1 cm üstünde.
     const y = s.bas[1] + 0.01;
     const ust = (orta.siralar[i + 1]?.bas[1] ?? y + 0.4) + 0.01;
     const boy = uzaklik(s.bas, s.son);
     const n = (x: number, ileri: number, h: number) => { const [p, q] = onKenar(s, ileri); return yukselt(ara(p, q, 0.5 + x / boy), h); };
     const [g, m] = [b.genislik / 2, (y + ust) / 2];
-    c.dortgen(n(-g, 0.41, y), n(g, 0.41, y), n(g, 0.03, y), n(-g, 0.03, y), R.basamak, [1.05, 1.05, 0.72, 0.72]);
-    c.dortgen(n(-g, 0.03, y), n(g, 0.03, y), n(g, 0.03, m), n(-g, 0.03, m), R.basamakRiht);
-    c.dortgen(n(-g, 0.03, m), n(g, 0.03, m), n(g, -0.34, m), n(-g, -0.34, m), R.basamak, [1.05, 1.05, 0.72, 0.72]);
-    c.dortgen(n(-g, -0.34, m), n(g, -0.34, m), n(g, -0.34, ust), n(-g, -0.34, ust), R.basamakRiht);
+    c.dortgen(n(-g, 0.41, y), n(g, 0.41, y), n(g, 0.03, y), n(-g, 0.03, y), R.basamakTuruncu, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(n(-g, 0.03, y), n(g, 0.03, y), n(g, 0.03, m), n(-g, 0.03, m), R.basamakTuruncuRiht);
+    c.dortgen(n(-g, 0.03, m), n(g, 0.03, m), n(g, -0.34, m), n(-g, -0.34, m), R.basamakTuruncu, [1.05, 1.05, 0.72, 0.72]);
+    c.dortgen(n(-g, -0.34, m), n(g, -0.34, m), n(g, -0.34, ust), n(-g, -0.34, ust), R.basamakTuruncuRiht);
   });
   // Bloğun iki yanındaki merdivenlerin başında krem çerçeveli kapılar.
   const [p, q] = tribunHatti(6, 16.3, KESIT.loca2.y);
@@ -30,7 +30,7 @@ export function feneriumAgi(bloklar: Blok[]): Ag {
     const n = (u: number, y: number): Nokta => { const k = ara(p, q, 0.5 + u / boy); return [k[0], y, k[2] + ileri]; };
     c.dortgen(n(x - w / 2, y0), n(x + w / 2, y0), n(x + w / 2, y1), n(x - w / 2, y1), r);
   };
-  for (const x of [-7.95, 7.95]) {
+  for (const x of [-13.43, 13.43]) {
     yuz(x, 2, 10.3, 12.75, 0, R.kremAcik);
     yuz(x, 1.15, 10.3, 12.3, 0.03, R.karanlik);
   }
@@ -72,7 +72,7 @@ function ayirici(bloklar: Blok[], f: (alt0: Nokta, alt1: Nokta, i: number) => vo
   }
 }
 
-/** Deplasman ayırıcısının dikmeleri, üst alındaki örtüler ve çatı altındaki taşıyıcılar. */
+/** Deplasman ayırıcısının dikmeleri ve çatı altındaki taşıyıcılar. */
 export function donanimAgi(bloklar: Blok[]): Ag {
   const c = new Cizici();
   ayirici(bloklar, (p, q, i) => {
@@ -81,42 +81,21 @@ export function donanimAgi(bloklar: Blok[]): Ag {
     if (i === 0) c.cubuk(p, yukselt(p, p[1] + 2), 0.06, R.sari);
   });
 
-  // Maraton ve Fenerium üst katının alnına asılı lacivert örtüler.
-  const { ust, loca, cati } = KESIT;
-  for (const kenar of [0, 6]) {
-    const [p, q] = tribunHatti(kenar, ust.d - 0.56);
-    [0.06, 0.17, 0.3, 0.42, 0.6, 0.71, 0.85].forEach((t, i) => {
-      const w = 0.018 + ((i * 7) % 5) * 0.007;
-      const [a, b] = [ara(p, q, t - w), ara(p, q, t + w)];
-      c.dortgen(yukselt(a, loca.tavan + 0.12), yukselt(b, loca.tavan + 0.12), yukselt(b, ust.y + 0.62), yukselt(a, ust.y + 0.62), R.ortu, [0.7, 0.7, 1.1, 1.1]);
-    });
-  }
-
-  // Çatının iç ağzını dolaşan üçgen kesitli büyük kiriş.
-  const [dIc, dDis] = [cati.onD + 0.9, cati.onD + 3.6];
-  const hat = [[dIc, catiKotu(dIc) - 1.1], [dDis, catiKotu(dDis) - 1.1], [(dIc + dDis) / 2, catiKotu(dIc) - 3.5]] as const;
-  for (const [d, y] of hat) { const h = catiHalka(d, y); h.forEach((p, i) => c.cubuk(p, h[(i + 1) % 12], 0.3, R.anaKiris)); }
-  for (const { kenar, t0, t1 } of catiDilimleri()) for (const [a, b] of [[t0, (t0 + t1) / 2], [(t0 + t1) / 2, t1]]) {
-    const n = (k: 0 | 1 | 2, t: number) => halkada(hat[k][0], hat[k][1], kenar, t);
-    const m = (a + b) / 2;
-    c.cubuk(n(0, a), n(2, m), 0.16, R.anaKiris);
-    c.cubuk(n(2, m), n(0, b), 0.16, R.anaKiris);
-    c.cubuk(n(1, a), n(2, m), 0.16, R.anaKiris);
-  }
+  const { cati } = KESIT;
   // Membranı geren kemerler: dilim başına iki ince yay.
   for (const { kenar, t0, t1 } of catiDilimleri()) for (const d of [6, 24]) {
     const n = (s: number, dd: number) => { const p = halkada(d + dd, catiKotu(d) - 0.25 + 2 * (4 * s * (1 - s)) ** 0.75, kenar, t0 + (t1 - t0) * s); return p; };
-    for (let i = 0; i < 6; i++) c.dortgen(n(i / 6, 0), n((i + 1) / 6, 0), n((i + 1) / 6, 0.22), n(i / 6, 0.22), R.celikKoyu);
+    for (let i = 0; i < 6; i++) c.dortgen(n(i / 6, 0), n((i + 1) / 6, 0), n((i + 1) / 6, 0.22), n(i / 6, 0.22), R.catiCelik);
   }
   // Kedi yolu ve altına asılı hoparlör kümeleri.
   const yol = [cati.onD + 9, cati.onD + 9.9].map((d) => catiHalka(d, catiKotu(d) - 3));
-  c.kusak(yol[0], yol[1], R.celikKoyu);
+  c.kusak(yol[0], yol[1], R.catiCelik);
   yol[0].forEach((p, i) => c.cubuk(yukselt(p, p[1] + 1), yukselt(yol[0][(i + 1) % 12], p[1] + 1), 0.06, R.sari));
   catiDilimleri().forEach(({ kenar, t0, t1 }, i) => {
     const d = cati.onD + 9.4;
     const y = catiKotu(d) - 3;
     const k = halkada(d, y, kenar, t0);
-    c.cubuk(k, yukselt(k, y + 2.6), 0.08, R.celik);
+    c.cubuk(k, yukselt(k, y + 2.6), 0.08, R.catiCelik);
     if (i % 4 !== 1) return;
     const o = halkada(d, y - 0.75, kenar, (t0 + t1) / 2);
     c.cubuk(yukselt(o, y - 1.4), yukselt(o, y - 0.1), 0.8, R.karanlik);

@@ -123,7 +123,7 @@ test("hatalı bağlantı anlaşılır mesaj gösterir", async ({ page }) => {
   await expect(page.locator("main [role=alert]")).toBeInViewport();
   await expect(page.locator("main [role=alert]")).toContainText("Sıralar 1-22 arasında");
   await page.goto("/stadyum/maraton-alt-e?sira=1&koltuk=90");
-  await expect(page.locator("main [role=alert]")).toContainText("Koltuklar 1-32 arasında");
+  await expect(page.locator("main [role=alert]")).toContainText("Koltuklar 1-29 arasında");
   const yanit = await page.goto("/stadyum/olmayan-blok");
   expect(yanit!.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Bu blok bulunamadı" })).toBeVisible();
@@ -337,12 +337,12 @@ test("fareyle üzerine gelinen koltuk gösterilir ve tıklanınca aynı koltuk a
 });
 
 test("oturunca plaka koltuğu gösterir, bakış konisi sürükleyince döner, genel görünümde kalkar", async ({ page }) => {
-  await page.goto("/stadyum/fenerium-alt-e?sira=12&koltuk=16");
+  await page.goto("/stadyum/fenerium-alt-e?sira=12&koltuk=26");
   await hazir(page);
   await durulsun(page);
   const plaka = page.locator("[data-plaka]");
   await expect(plaka).toContainText("Fenerium Alt");
-  await expect(plaka.locator("dd")).toHaveText(["E", "12", "16"]);
+  await expect(plaka.locator("dd")).toHaveText(["E", "12", "26"]);
   const aci = async () => Number((await page.locator("#bakis").getAttribute("transform"))!.match(/-?\d+/)![0]);
   // Fenerium planda altta; sahaya bakan koni yukarıyı gösterir.
   expect(Math.abs(await aci())).toBeLessThan(5);
@@ -354,7 +354,7 @@ test("oturunca plaka koltuğu gösterir, bakış konisi sürükleyince döner, g
   // Sahne sağa çekilince bakış sola döner.
   expect(await aci()).toBeLessThan(-15);
   await page.getByRole("button", { name: "Sonraki koltuk" }).click();
-  await expect(plaka.locator("dd")).toHaveText(["E", "12", "17"]);
+  await expect(plaka.locator("dd")).toHaveText(["E", "12", "27"]);
   await page.getByRole("button", { name: /^Stadyum.* dön$/ }).click();
   await expect(plaka).toBeHidden();
 });

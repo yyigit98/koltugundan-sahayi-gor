@@ -8,7 +8,7 @@ Chobani Stadyumu'nda (Fenerbahçe Şükrü Saracoğlu Spor Kompleksi) koltuk se�
 
 - Ana sayfada, kaydırdıkça çatısı kalkan ve bir koltukta biten stadyum turu; oturma planı, rakamlar ve tarihçe.
 - Gece ve gündüz ışığı.
-- 71 blokta 47.196 seçilebilir koltuk; her koltuğun paylaşılabilir bağlantısı var.
+- 71 blokta 47.048 seçilebilir koltuk; her koltuğun paylaşılabilir bağlantısı var.
 - Koltuğun üzerine gelince bilgi, seçince canlı bakış yönü ve dürbün.
 - Yaklaşınca çatı açılır, 71 bloğun harfleri tribünlerin üstünde belirir; "Bloklar" düğmesi tepeden plana geçer.
 - Sokaktan 360° dış cephe: iki Fenerium mağazası, kulüp ve Maraton girişleri, iki kale arkası (`/stadyum?nokta=fenerium`).
@@ -44,6 +44,7 @@ npm run dev        # http://localhost:3000
 - `data/led.json`: LED şeritleri ve çatı altındaki reklam panoları (`panolar`). Panoya kendi görselini koymak için `public/pano/` altına ekleyip `gorsel` alanını değiştir. Şeride `video` verilirse ortak içerik yerine o video döngüyle oynar (localar arasındaki `loca` şeridi böyledir). `gorsel: null` olan içerik ve `aktif: false` olan şerit çizilmez.
 - `lib/`: Three.js'e bağlı olmayan hesaplar. `lib/yapi.ts` gri kutu yapıyı, `lib/halka.ts` ana ölçüleri tutar.
 - `lib/cati.ts`: çatı membranı ve üstündeki MUSTAFA KEMAL ATATÜRK yazısı; oranlar hava fotoğrafından alındı.
+- Kuzey ve Güney'in iki katı arasındaki boşluk `lib/yapi.ts` içindeki `kaleBoslugu`, blokların içinden geçen girişler (Maraton Alt E'nin kapısı dahil) `oyukGiris` ile çizilir; ölçüleri `lib/halka.ts` içindeki `kaleUst`, `KALE_GIRIS` ve `KAPI`.
 - `lib/loca.ts`: iki katlı loca terasları ve loca numaraları.
 - `lib/cephe.ts`: dış cephe, ek bina, mağazalar ve girişler; `lib/sokak.ts`: yol, kaldırım, araçlar (yalnızca Dış cephe açılınca iner). Bakış noktaları `lib/noktalar.ts` içindedir. Yerler sokak görüntülerinden yaklaşık çıkarıldı.
 - `lib/ayrinti.ts`: ince ayrıntılar (parmaklık, korkuluk, kulübe, tünel, kale, sıra ve koltuk numaraları).
@@ -88,7 +89,7 @@ Vercel'de depoyu içe aktarmak yeterli. `NEXT_PUBLIC_SITE_URL` (ör. `https://al
 
 - Çevre verisi © OpenStreetMap katkıcıları, [ODbL](https://www.openstreetmap.org/copyright). Ekrandaki "© OpenStreetMap" yazısı kaldırılmamalı.
 - Stadyum geometrisi, dokular ve pano görselleri bu projede üretildi. `app/icon.svg` de bu proje için çizildi; `favicon.ico` ve `apple-icon.png` ondan üretilir. Kulüp arması için aşağıya bak.
-- `marka/fenerbahce.png` Fenerbahçe Spor Kulübü'nün armasıdır; yalnızca dış cephedeki kule tabelalarında, proje sahibinin 24 Aralık 2026'da bildirdiği izinle kullanılır. İznin belgesi depoda değildir.
+- `marka/fenerbahce.png` Fenerbahçe Spor Kulübü'nün armasıdır; dış cephedeki kule tabelalarında (24 Aralık 2026) ve Maraton Alt E'deki kapının üstünde (30 Aralık 2026), proje sahibinin bu tarihlerde bildirdiği izinle kullanılır. İznin belgesi depoda değildir.
 - `marka/portalgrup.svg` PortalGrup'un resmî logosudur (portalgrup.com). LED ve kale arkası panolarında sloganıyla kullanılır.
 - Koltuklardaki ve kale yanlarındaki adidas logosu ile SPOR TOTO yazısı gerçek stadyumdan esinlenir (`lib/desen.ts`, `KALIPLAR`). Marka sahiplerinden izin alınmadı; ticari kullanımdan önce alınmalı.
 - Kod için bir lisans seçilmedi; tüm hakları saklıdır.

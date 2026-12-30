@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Color, DoubleSide, InstancedMesh, Matrix4, MeshLambertMaterial, MeshPhongMaterial, Sphere, Vector3 } from "three";
 import { useDepo } from "@/lib/depo";
 import { koltukRengi } from "@/lib/desen";
+import { KESIT } from "@/lib/halka";
 import { blokAdedi, koltukKonumu, sahaYonu } from "@/lib/koltuk";
 import type { Blok, RenkAdi } from "@/lib/tipler";
 import { bloklar, desenBul } from "@/lib/veri";
@@ -27,6 +28,13 @@ const ALT_ISIK = "#16489a";
 /** Üst tribünde kabuk sırtlı, metal ayaklı koltuk (1); alt tribün ve localarda kolçaklı koltuk (0). */
 const tip = (b: Blok) => (b.kat === "ust" ? 1 : 0);
 
+/** Kale arkasında üst katın altına giren son alt sıralar boşluğa doğru kararır. */
+function ustKatGolgesi(blok: Blok, no: number): number {
+  if (blok.kat !== "alt" || (blok.tribun !== "kuzey" && blok.tribun !== "guney")) return 1;
+  const iceride = KESIT.alt.d + (no - 1) * KESIT.alt.derinlik - (KESIT.kaleUst.d - 0.5);
+  return iceride <= -0.8 ? 1 : Math.max(0.4, 0.82 - 0.18 * (iceride + 0.8));
+}
+
 function blokAgi(blok: Blok, malzeme: MeshLambertMaterial, uzak: ReturnType<typeof koltukUzak>) {
   const ag = new InstancedMesh(uzak, malzeme, blokAdedi(blok));
   const m = new Matrix4();
@@ -35,12 +43,13 @@ function blokAgi(blok: Blok, malzeme: MeshLambertMaterial, uzak: ReturnType<type
   let i = 0;
   for (const s of blok.siralar) {
     const [nx, nz] = sahaYonu(s);
+    const golge = ustKatGolgesi(blok, s.no);
     for (let k = s.ilkKoltuk; k < s.ilkKoltuk + s.adet; k++) {
       const [x, y, z] = koltukKonumu(s, k);
       m.set(nz, 0, nx, x, 0, 1, 0, y, -nx, 0, nz, z, 0, 0, 0, 1);
       ag.setMatrixAt(i, m);
       // Koltuktan koltuğa küçük ton farkı, düz boyalı bir yüzey gibi durmasını önler.
-      const ton = 0.9 + (((k * 73 + s.no * 151) % 17) / 17) * 0.2;
+      const ton = (0.9 + (((k * 73 + s.no * 151) % 17) / 17) * 0.2) * golge;
       ag.setColorAt(i++, renk.copy(BOYA[koltukRengi(blok, desen, s, k)]).multiplyScalar(ton));
     }
   }

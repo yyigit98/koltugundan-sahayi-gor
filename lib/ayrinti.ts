@@ -1,8 +1,8 @@
-import { aciklikKenari, ara, GIRIS, KESIT, SAHA, TRIBUN, tribunHatti, uzaklik } from "./halka.ts";
+import { aciklikKenari, ara, GIRIS, katKesiti, KESIT, SAHA, TRIBUN, tribunHatti, uzaklik } from "./halka.ts";
 import { grupYeri, GRUP } from "./loca.ts";
-import { koltukKonumu, sahaYonu, siraBul } from "./koltuk.ts";
+import { girisOrani, koltukKonumu, sahaYonu, siraBul } from "./koltuk.ts";
 import type { Blok, Nokta } from "./tipler.ts";
-import { type Ag, bitisikSiralar, Cizici, onHatlar, onKenar, R, yukselt } from "./yapi.ts";
+import { type Ag, bitisikSiralar, Cizici, kapiAraligi, onHatlar, onKenar, R, yukselt } from "./yapi.ts";
 
 /** Stadyumun ince ayrıntıları: parmaklık, korkuluk, kulübeler, tünel, kaleler, etiketler. */
 
@@ -30,12 +30,27 @@ export function tribunAyrintiAgi(bloklar: Blok[]): Ag {
       c.dortgen(yukselt(a, y), yukselt(b, y), yukselt(b, y + boy), yukselt(a, y + boy), renk);
     }
   };
-  for (const [p, q] of onHatlar(KESIT.alt.d - 0.75)) {
+  // Uzun tribünlerde merdivenler eşit aralıklı değildir: Alt E geniştir, Maraton kapısında parmaklık kesilir.
+  const merdivenX = (tribun: Blok["tribun"]) => {
+    const l = bloklar.filter((b) => b.tribun === tribun && b.kat === "alt");
+    return l.slice(1).map((b, i) => (l[i].siralar[0].son[0] + b.siralar[0].bas[0]) / 2);
+  };
+  for (const [p, q] of onHatlar(KESIT.alt.d - 0.75, kapiAraligi(bloklar))) {
     // Her merdivenin önünde 2 m'lik sarı çift kapı; aralarda beyaz parmaklık ve eğik destekler.
     const boy = uzaklik(p, q);
-    const n = Math.round(boy / 15.9);
+    const esit = Math.round(boy / 15.9);
+    const duraklar = p[2] === q[2]
+      ? [0, ...merdivenX(p[2] > 0 ? "maraton" : "fenerium").map((x) => (x - p[0]) / (q[0] - p[0])).filter((t) => t > 0 && t < 1), 1]
+      : Array.from({ length: esit + 1 }, (_, i) => i / esit);
+    const n = duraklar.length - 1;
+    // Kale arkasında parmaklığın arasından yükselen, ucu sahaya eğik direkler.
+    if (p[2] !== q[2]) for (let k = 0; k < 24; k++) {
+      const [o, yon] = [ara(p, q, (k + 0.35) / 24), -Math.sign(p[0])];
+      c.cubuk(yukselt(o, y0), yukselt(o, y0 + 1.75), 0.07, R.beyaz);
+      c.cubuk(yukselt(o, y0 + 1.75), [o[0] + yon * 0.35, y0 + 2.1, o[2]], 0.05, R.beyaz);
+    }
     for (let i = 0; i < n; i++) {
-      const [a, b, m] = [ara(p, q, i / n), ara(p, q, (i + 1) / n), ara(p, q, (i + 1) / n - (i < n - 1 ? 2 / boy : 0))];
+      const [a, b, m] = [ara(p, q, duraklar[i]), ara(p, q, duraklar[i + 1]), ara(p, q, duraklar[i + 1] - (i < n - 1 ? 2 / boy : 0))];
       parmaklik(a, m, y0, 0.82, R.beyaz);
       if (i < n - 1) parmaklik(m, b, y0, 0.82, R.sari);
       for (let k = 1; k < 6; k++) {
@@ -92,6 +107,8 @@ export function sahaAyrintiAgi(): Ag {
   };
 
   const { boy, onZ, arkaZ, onY, arkaY } = KULUBE;
+  // Taç çizgisi ile Fenerium arasında suni çim.
+  c.dortgen([-57.5, 0.015, -39.4], [57.5, 0.015, -39.4], [57.5, 0.015, -46.6], [-57.5, 0.015, -46.6], R.suniCim);
   for (const x of KULUBE.x) {
     const [x0, x1] = [x - boy / 2, x + boy / 2];
     kutu(x0, x1, 0, 0.16, arkaZ, onZ + 0.3, R.zemin);
@@ -198,8 +215,8 @@ export function tribunEtiketleri(bloklar: Blok[]): Etiket[] {
   const UST: Nokta = [0, 1, 0];
   for (const kat of ["alt", "ust"] as const) {
     const sirali = siraliKat(bloklar, kat);
-    const pay = KESIT[kat].basamak / 2;
     sirali.forEach((blok, bi) => {
+      const pay = katKesiti(blok).basamak / 2;
       const komsu = sirali[(bi + 1) % sirali.length];
       blok.siralar.forEach((s) => {
         const m = merdiven(blok, komsu, s.no);
@@ -211,13 +228,22 @@ export function tribunEtiketleri(bloklar: Blok[]): Etiket[] {
         // Basamağın üstünde: oturan ve inen okur.
         liste.push({ metin: String(s.no), merkez: [o[0] - nx * 0.18, o[1] + 0.012, o[2] - nz * 0.18], sag: [-nz, 0, nx], yukari: [nx, 0, nz], en: 0.44, boy: 0.22 });
       });
+      // Kale arkası üst katında harf, bloğun ortasındaki girişin üstündedir.
+      const oyuk = kat === "ust" ? blok.siralar.filter((x) => girisOrani(x)).at(-1) : undefined;
+      if (oyuk) {
+        const [t0, t1] = girisOrani(oyuk)!;
+        const [mx, mz] = sahaYonu(oyuk);
+        const m = ara(oyuk.bas, oyuk.son, (t0 + t1) / 2);
+        liste.push({ metin: blok.harf, merkez: [m[0] - mx * 0.25, siraBul(blok, oyuk.no + 1)!.bas[1] + 0.12, m[2] - mz * 0.25], sag: [mz, 0, -mx], yukari: UST, en: 1.3, boy: 0.65 });
+        return;
+      }
       // Blok harfi: üst katta sağındaki tribün girişinin üstünde, alt katta ön parmaklıkta.
       const giris = kat === "ust" && merdiven(blok, komsu, GIRIS.son + 1) && !merdiven(blok, komsu, GIRIS.son);
       const s = giris ? siraBul(blok, GIRIS.son)! : blok.siralar[0];
       const [nx, nz] = sahaYonu(s);
       const o = giris ? ara(s.son, siraBul(komsu, GIRIS.son)!.bas, 0.5) : ara(s.bas, s.son, 0.5);
       // Girişi olmayan blokta alına veya köşe duvarına asılır.
-      const [ileri, yukseklik] = giris ? [0.43, 0.38] : kat === "ust" ? [0.95, -0.25] : s.no > 1 ? [0.55, 0.1] : [1.2, 0.46];
+      const [ileri, yukseklik] = giris ? [0.43, 0.38] : kat === "ust" ? (blok.tribun === "maraton" || blok.tribun === "fenerium" ? [0.95, -0.25] : [0.56, -0.05]) : s.no > 1 ? [0.55, 0.1] : [1.2, 0.46];
       liste.push({ metin: blok.harf, merkez: [o[0] + nx * ileri, o[1] + yukseklik, o[2] + nz * ileri], sag: [nz, 0, -nx], yukari: UST, en: 1.3, boy: 0.65 });
     });
   }

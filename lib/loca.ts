@@ -1,5 +1,5 @@
-import { ara, halka, KESIT, tribunHatti, uzaklik } from "./halka.ts";
-import type { Blok, Nokta, Secim } from "./tipler.ts";
+import { ara, KESIT, tribunHatti } from "./halka.ts";
+import type { Blok, Secim } from "./tipler.ts";
 import { type Ag, Cizici, R, yukselt } from "./yapi.ts";
 
 /**
@@ -27,7 +27,7 @@ const ARKA = 20.6;
 const BASAMAK = 18.3;
 const KATLAR = [KESIT.loca2, KESIT.loca1].map((k, i) => ({ y: k.y, tavan: i ? KESIT.loca.tavan - 0.05 : KESIT.loca.led - 0.05 }));
 
-/** İki katlı loca terasları ve kale arkalarındaki girişli krem duvar. */
+/** İki katlı loca terasları. */
 export function locaAgi(): Ag {
   const c = new Cizici();
   for (const kenar of [0, 6]) {
@@ -41,17 +41,17 @@ export function locaAgi(): Ag {
       // 1907'de dört basamak, diğer teraslarda iki.
       const { d, sira, derinlik, basamak } = kenar === 6 && katNo ? KESIT.k1907 : { ...KESIT.loca1, d: BASAMAK - 1.1 };
       const ust = y + (sira - 1) * basamak;
-      serit(16.2, y, d - 0.4, y, R.hali);
+      serit(16.2, y, d - 0.4, y, R.sacak);
       for (let i = 0; i < sira; i++) {
         const [d0, d1] = [d - 0.4 + i * derinlik, i === sira - 1 ? ARKA : d - 0.4 + (i + 1) * derinlik];
-        serit(d0, y + i * basamak, d1, y + i * basamak, R.hali);
-        if (i) serit(d0, y + (i - 1) * basamak, d0, y + i * basamak, R.kolon);
+        serit(d0, y + i * basamak, d1, y + i * basamak, R.sacak);
+        if (i) serit(d0, y + (i - 1) * basamak, d0, y + i * basamak, R.locaKoyu);
       }
       const cam = ust + Math.min(1.75, tavan - ust - 0.55);
-      serit(16.2, tavan, ARKA, tavan, R.kolon);
-      serit(ARKA, ust, ARKA, tavan, R.kolon);
+      serit(16.2, tavan, ARKA, tavan, R.boslukTavan);
+      serit(ARKA, ust, ARKA, tavan, R.locaKoyu);
 
-      // Bir locanın cephesi: koyu cam, kapı, üstte televizyon. Yüzeyler duvardan sırayla öne çıkar.
+      // Bir locanın cephesi: koyu cam ve kapı; loş durur. Yüzeyler duvardan sırayla öne çıkar.
       const yuz = (o: number, t0: number, t1: number, y0: number, y1: number, r: typeof R.beyaz) => {
         const [p, q] = hat(ARKA - o, 0);
         const n = (t: number, h: number) => yukselt(ara(p, q, t / adet), h);
@@ -61,13 +61,13 @@ export function locaAgi(): Ag {
         yuz(0.04, i + 0.08, i + 0.62, ust + 0.05, cam, R.camKoyu);
         yuz(0.04, i + 0.7, i + 0.92, ust, cam, i % 3 ? R.camKoyu : R.kapi);
         yuz(0.06, i + 0.34, i + 0.36, ust, cam, R.kolon);
-        yuz(0.1, i + 0.7, i + 0.92, tavan - 0.5, tavan - 0.06, R.karanlik);
-        yuz(0.12, i + 0.71, i + 0.91, tavan - 0.47, tavan - 0.09, R.ekran);
-        // Isıtıcı: döşeme alnının altında gri kutu, alt yüzü kızıl.
-        const [p, q] = hat(16.05, tavan - 0.12);
-        const [a, b] = [ara(p, q, (i + 0.4) / adet), ara(p, q, (i + 0.6) / adet)];
-        c.cubuk(a, b, 0.26, R.celikKoyu);
-        c.cubuk(yukselt(a, tavan - 0.24), yukselt(b, tavan - 0.24), 0.16, R.isitici);
+        // Fotoğraftaki gri kolonlar: iki locada bir, koltukların gerisinde.
+        const [p, q] = hat(ARKA - 0.3, ust);
+        const k = ara(p, q, i / adet);
+        if (i % 2 === 0) c.cubuk(k, yukselt(k, tavan), 0.4, R.celikKoyu);
+        // Döşeme alnının altında küçük beyaz lamba.
+        const [a, b] = hat(16.05, tavan - 0.1);
+        if (i % 3 === 0) c.cubuk(ara(a, b, (i + 0.45) / adet), ara(a, b, (i + 0.55) / adet), 0.14, R.beyaz);
       }
       // Cam korkuluğun çelik küpeştesi ve dikmeleri.
       const [p, q] = hat(16.5, y);
@@ -76,19 +76,6 @@ export function locaAgi(): Ag {
         const o = ara(p, q, i / 90);
         c.cubuk(o, yukselt(o, y + 0.98), 0.03, R.celik);
       }
-    }
-  }
-  // Kale arkası ve köşesi: loca yerine her blokta girişi olan krem duvar.
-  const [ic, on] = [halka(16.5), halka(16.44)];
-  for (const kenar of [2, 3, 4, 8, 9, 10]) {
-    const j = (kenar + 1) % 12;
-    c.dortgen(yukselt(ic[kenar], KESIT.loca.y - 0.6), yukselt(ic[j], KESIT.loca.y - 0.6), yukselt(ic[j], KESIT.loca.tavan), yukselt(ic[kenar], KESIT.loca.tavan), R.krem);
-    const boy = uzaklik(on[kenar], on[j]);
-    const n = Math.max(1, Math.round(boy / 15));
-    for (let i = 0; i < n; i++) {
-      const k = (x: number, y: number): Nokta => yukselt(ara(on[kenar], on[j], (i + 0.5) / n + x / boy), y);
-      c.dortgen(k(-1.3, KESIT.loca2.y), k(1.3, KESIT.loca2.y), k(1.3, 12.5), k(-1.3, 12.5), R.karanlik);
-      c.dortgen(k(-2.6, 14.3), k(2.6, 14.3), k(2.6, 15.7), k(-2.6, 15.7), R.camKoyu);
     }
   }
   return c.bitir();

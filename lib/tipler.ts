@@ -7,8 +7,8 @@ export type RenkAdi = "lacivert" | "sari" | "beyaz";
 /** Koltuk düzeni: basın bölümünde sıraların önünde masa bulunur. */
 export type BlokTipi = "standart" | "basin";
 
-/** Sıra içindeki koltuksuz aralık: `sonra` adet koltuktan sonra `genislik` metre. */
-export type Bosluk = { sonra: number; genislik: number };
+/** Sıra içindeki koltuksuz aralık: `sonra` adet koltuktan sonra `genislik` metre. `giris`: basamak da yoktur, oyuk bir kapı geçer. */
+export type Bosluk = { sonra: number; genislik: number; giris?: true };
 
 export type Sira = {
   no: number;
